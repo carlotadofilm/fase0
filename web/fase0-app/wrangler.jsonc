@@ -12,13 +12,11 @@
     // D1 creada el 05/12/2026 (WEUR) con schema.sql ya aplicado
     { "binding": "DB", "database_name": "fase0-app", "database_id": "07db3fa9-c767-4a1f-9eed-946d36946d11" }
   ],
-  // Paso 2 (cuando fase0.app esté en Cloudflare y Email Service activado), descomentar:
-  // "send_email": [{ "name": "EMAIL" }],
+  "send_email": [{ "name": "EMAIL" }],
   // NOTIFY_TO va como secreto (wrangler secret put NOTIFY_TO), no en el repo.
   "vars": {
     "NOTIFY_FROM": "avisos@fase0.app"
   },
-  // Paso 2 (cuando fase0.app esté en Cloudflare), descomentar:
   "routes": [
     { "pattern": "fase0.app", "custom_domain": true },
     { "pattern": "www.fase0.app", "custom_domain": true }
