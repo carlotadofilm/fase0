@@ -68,7 +68,7 @@ export default function Hoy() {
 
         {/* Contador de días cumplidos: el centro de la pantalla */}
         <Animated.View entering={enter(1)} style={s.hero}>
-          <View style={{ position: 'absolute', right: -40, top: -10 }}><Nucleo stage={stage} pulse={pulse} size={210} /></View>
+          <Nucleo stage={stage} pulse={pulse} size={150} />
           <Label>Días cumpliendo</Label>
           <Text style={s.days} accessibilityLabel={`${days} días cumplidos`}>{days}</Text>
           <View style={{ marginTop: space(2) }}><ProgressBar value={(days - prev) / Math.max(1, next - prev)} width={180} /></View>
@@ -85,7 +85,7 @@ export default function Hoy() {
           return (
             <Animated.View key={m.id} entering={enter(i + 2)} style={s.mission}>
               <Text style={s.mNum}>0{i + 1}</Text>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ alignSelf: 'stretch', gap: 2, alignItems: 'center' }}>
                 <Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text>
                 <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>
                 <Text style={s.meta}>{m.category} · {m.minutes} min · +{m.xp} XP</Text>
@@ -104,7 +104,7 @@ export default function Hoy() {
                   <Pressable onPress={() => setOpenPlan(m.id)} hitSlop={8}><Text style={s.planAsk}>¿Cuándo la harás?</Text></Pressable>
                 ))}
               </View>
-              <View style={{ gap: space(2), alignItems: 'flex-end' }}>
+              <View style={{ gap: space(2), alignItems: 'center', marginTop: space(3) }}>
                 {burst === m.id && <XpBurst amount={m.xp} />}
                 <Pressable accessibilityRole="button" disabled={isDone} onPress={() => complete(m.id, m.xp)}
                   style={[s.check, isDone && { backgroundColor: color.accent, borderColor: color.accent }]}>
@@ -137,8 +137,8 @@ export default function Hoy() {
               </View>
               {v === 'yes' && (
                 <Animated.View entering={enter(0)}>
+                  <Text style={s.counterLabel}>¿Cuántas veces?</Text>
                   <View style={s.counter}>
-                    <Text style={s.counterLabel}>¿Cuántas veces?</Text>
                     <Pressable accessibilityLabel="Una menos" onPress={() => dispatch({ type: 'count', habitId: id, day: today, n: n - 1 })} style={s.step}><Text style={s.stepText}>−</Text></Pressable>
                     <Text style={s.count}>{n}</Text>
                     <Pressable accessibilityLabel="Una más" onPress={() => dispatch({ type: 'count', habitId: id, day: today, n: n + 1 })} style={s.step}><Text style={s.stepText}>+</Text></Pressable>
@@ -173,7 +173,7 @@ export default function Hoy() {
         ) : reminders.map((r, i) => (
           <Animated.View key={r.id} entering={enter(i)} style={s.reminder}>
             <Text style={s.time}>{r.time}</Text>
-            <View style={{ flex: 1 }}>
+            <View style={{ alignSelf: 'stretch' }}>
               <Text style={s.rTitle}>{r.title}</Text>
               <Body dim style={{ fontSize: 13 }}>{r.body}</Body>
             </View>
@@ -190,31 +190,31 @@ export default function Hoy() {
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  logo: { fontFamily: font.display, fontSize: 24, letterSpacing: -1, color: color.text },
-  hello: { fontFamily: font.body, fontSize: 14, color: color.text2 },
-  hero: { marginTop: space(8), minHeight: 220, justifyContent: 'center' },
-  days: { fontFamily: font.display, fontSize: 112, lineHeight: 116, letterSpacing: -6, color: color.text, marginTop: space(1) },
-  level: { fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: color.text2, marginTop: space(4) },
-  mission: { flexDirection: 'row', gap: space(4), paddingVertical: space(5), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  mNum: { fontFamily: font.display, fontSize: 14, color: color.accent, width: 22, paddingTop: 4 },
-  mTitle: { fontFamily: font.display, fontSize: 21, color: color.text, letterSpacing: -0.5 },
-  meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
+  head: { alignItems: 'center', gap: space(1) },
+  logo: { textAlign: 'center', fontFamily: font.display, fontSize: 24, letterSpacing: -1, color: color.text },
+  hello: { textAlign: 'center', fontFamily: font.body, fontSize: 14, color: color.text2 },
+  hero: { marginTop: space(6), alignItems: 'center' },
+  days: { textAlign: 'center', fontFamily: font.display, fontSize: 112, lineHeight: 116, letterSpacing: -6, color: color.text, marginTop: space(1) },
+  level: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: color.text2, marginTop: space(4) },
+  mission: { alignItems: 'center', gap: space(1), paddingVertical: space(5), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  mNum: { textAlign: 'center', fontFamily: font.display, fontSize: 14, color: color.accent },
+  mTitle: { textAlign: 'center', fontFamily: font.display, fontSize: 21, color: color.text, letterSpacing: -0.5 },
+  meta: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
   check: { minHeight: 44, minWidth: 76, borderRadius: 12, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(3) },
   swap: { fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', padding: space(1) },
-  plan: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginTop: space(2) },
-  planAsk: { fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', marginTop: space(2) },
-  anchors: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(2) },
+  plan: { textAlign: 'center', fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginTop: space(2) },
+  planAsk: { textAlign: 'center', fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', marginTop: space(2) },
+  anchors: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(2), marginTop: space(2) },
   anchor: { minHeight: 36, paddingHorizontal: space(3), borderRadius: 18, borderWidth: 1, borderColor: color.line, justifyContent: 'center' },
   anchorText: { fontFamily: font.body, fontSize: 13, color: color.text },
   choice: { flex: 1, minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: font.display, fontSize: 18, color: color.text },
-  counter: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginVertical: space(3) },
-  counterLabel: { flex: 1, fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
+  counter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(3), marginVertical: space(3) },
+  counterLabel: { textAlign: 'center', marginTop: space(4), fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
   step: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontFamily: font.display, fontSize: 22, color: color.text },
   count: { fontFamily: font.display, fontSize: 26, color: color.text, minWidth: 28, textAlign: 'center' },
-  reminder: { flexDirection: 'row', gap: space(4), paddingVertical: space(3), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  time: { fontFamily: font.display, fontSize: 18, color: color.accent, width: 56 },
-  rTitle: { fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
+  reminder: { alignItems: 'center', gap: space(1), paddingVertical: space(3), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  time: { textAlign: 'center', fontFamily: font.display, fontSize: 18, color: color.accent },
+  rTitle: { textAlign: 'center', fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
 });

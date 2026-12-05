@@ -92,7 +92,8 @@ export function Option({ label, hint, on, onPress, i = 0 }: { label: string; hin
         }}
         style={[o.row, on && o.rowOn]}
       >
-        <View style={{ flex: 1 }}>
+        <View style={{ width: 26 }} />
+        <View style={{ flex: 1, paddingHorizontal: space(2) }}>
           <Text style={[o.label, on && { color: color.accent }]}>{label}</Text>
           {hint ? <Text style={o.hint}>{hint}</Text> : null}
         </View>
@@ -105,8 +106,8 @@ export function Option({ label, hint, on, onPress, i = 0 }: { label: string; hin
 const o = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: space(3), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   rowOn: {},
-  label: { fontFamily: font.display, fontSize: 21, letterSpacing: -0.5, color: color.text },
-  hint: { fontFamily: font.body, fontSize: 13, color: color.text2, marginTop: 2 },
+  label: { textAlign: 'center', fontFamily: font.display, fontSize: 21, letterSpacing: -0.5, color: color.text },
+  hint: { textAlign: 'center', fontFamily: font.body, fontSize: 13, color: color.text2, marginTop: 2 },
   mark: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: color.text2, alignItems: 'center', justifyContent: 'center' },
   markOn: { borderColor: color.accent },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.accent },

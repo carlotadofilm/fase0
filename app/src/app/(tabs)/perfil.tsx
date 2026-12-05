@@ -34,7 +34,7 @@ export default function Perfil() {
         {/* Cabecera tipo perfil */}
         <Animated.View entering={enter(0)} style={s.header}>
           <View style={s.avatar}><Nucleo stage={stage} size={104} /></View>
-          <View style={{ flex: 1 }}>
+          <View style={{ alignSelf: 'stretch' }}>
             <Text style={s.name} numberOfLines={1}>{p.name || 'Tu perfil'}</Text>
             <Text style={s.handle}>Nivel {levelForXp(xp)} · {NUCLEO_STATES[stage].name}</Text>
             {since && <Text style={s.handle}>En fase0 desde {new Date(since + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</Text>}
@@ -131,18 +131,18 @@ function Row({ k, v }: { k: string; v: string }) {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space(5), marginTop: space(4) },
+  header: { alignItems: 'center', gap: space(4), marginTop: space(4) },
   avatar: { width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  name: { fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
-  handle: { fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
+  name: { textAlign: 'center', fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
+  handle: { textAlign: 'center', fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
   stats: { flexDirection: 'row', marginTop: space(8), paddingVertical: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line },
-  bio: { fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text, marginTop: space(5) },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(4) },
+  bio: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text, marginTop: space(5) },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(2), marginTop: space(4) },
   pill: { paddingVertical: space(3), paddingHorizontal: space(4), borderRadius: 16, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line },
-  pillText: { fontFamily: font.display, fontSize: 16, color: color.text },
-  pillSub: { fontFamily: font.body, fontSize: 12, color: color.accent, marginTop: 2 },
+  pillText: { textAlign: 'center', fontFamily: font.display, fontSize: 16, color: color.text },
+  pillSub: { textAlign: 'center', fontFamily: font.body, fontSize: 12, color: color.accent, marginTop: 2 },
   medal: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
   medalN: { fontFamily: font.display, fontSize: 18, color: color.onAccent },
-  k: { fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2 },
-  version: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(10) },
+  k: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2 },
+  version: { textAlign: 'center', fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(10) },
 });

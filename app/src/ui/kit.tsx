@@ -18,6 +18,7 @@ export function Body({ children, dim, style, ...p }: TextProps & { children: Rea
 export function Quote({ children }: { children: React.ReactNode }) {
   return (
     <View style={s.quote}>
+      <View style={s.quoteRule} />
       <Text style={s.quoteText}>{children}</Text>
     </View>
   );
@@ -54,16 +55,17 @@ export function Rule({ gap = 8 }: { gap?: number }) {
 }
 
 const s = StyleSheet.create({
-  label: { fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.8, textTransform: 'uppercase', color: color.accent },
-  title: { fontFamily: font.display, color: color.text },
+  label: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.8, textTransform: 'uppercase', color: color.accent },
+  title: { textAlign: 'center', fontFamily: font.display, color: color.text },
   xl: { fontSize: 52, lineHeight: 54, letterSpacing: -2.4 },
   l: { fontSize: 38, lineHeight: 42, letterSpacing: -1.6 },
   m: { fontSize: 26, lineHeight: 30, letterSpacing: -0.8 },
-  body: { fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.text },
-  quote: { borderLeftWidth: 2, borderLeftColor: color.accent, paddingLeft: space(4), marginVertical: space(4) },
-  quoteText: { fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text2, letterSpacing: -0.2 },
-  bigValue: { fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
-  bigLabel: { fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2, marginTop: 2 },
+  body: { textAlign: 'center', fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.text },
+  quote: { alignItems: 'center', marginVertical: space(4) },
+  quoteRule: { width: 28, height: 2, backgroundColor: color.accent, marginBottom: space(3) },
+  quoteText: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text2, letterSpacing: -0.2 },
+  bigValue: { textAlign: 'center', fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
+  bigLabel: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2, marginTop: 2 },
   btn: { minHeight: 58, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(5) },
   btnPrimary: { backgroundColor: color.accent },
   btnGhost: { borderWidth: 1, borderColor: color.line },

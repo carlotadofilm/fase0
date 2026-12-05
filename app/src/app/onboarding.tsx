@@ -140,7 +140,7 @@ export default function Onboarding() {
             {plan.map((m, i) => (
               <Animated.View key={m.id} entering={enter(i + 5)} style={s.planRow}>
                 <Text style={s.planNum}>{pad(i + 1)}</Text>
-                <View style={{ flex: 1 }}>
+                <View style={{ alignSelf: "stretch" }}>
                   <Text style={s.planTitle}>{m.title}</Text>
                   <Text style={s.meta}>{m.minutes} min · +{m.xp} XP</Text>
                 </View>
@@ -195,14 +195,14 @@ const s = StyleSheet.create({
   track: { flexDirection: 'row', gap: 4, paddingHorizontal: space(6) },
   seg: { flex: 1, height: 2, borderRadius: 1, backgroundColor: color.line },
   body: { padding: space(6), paddingTop: space(8), paddingBottom: space(36) },
-  logo: { fontFamily: font.display, fontSize: 30, letterSpacing: -1.5, color: color.text, marginBottom: space(6) },
-  manifesto: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -1.2, color: color.text },
-  sub: { fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: color.text2, marginBottom: space(1) },
+  logo: { textAlign: 'center', fontFamily: font.display, fontSize: 30, letterSpacing: -1.5, color: color.text, marginBottom: space(6) },
+  manifesto: { textAlign: 'center', fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -1.2, color: color.text },
+  sub: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: color.text2, marginBottom: space(1) },
   note: { fontSize: 14, marginBottom: space(2) },
-  input: { minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.accent, color: color.text, fontFamily: font.display, fontSize: 32, letterSpacing: -1 },
-  planRow: { flexDirection: 'row', gap: space(4), alignItems: 'center', paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  planNum: { fontFamily: font.display, fontSize: 15, color: color.accent, width: 28 },
-  planTitle: { fontFamily: font.display, fontSize: 21, letterSpacing: -0.5, color: color.text },
-  meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
+  input: { textAlign: 'center', minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.accent, color: color.text, fontFamily: font.display, fontSize: 32, letterSpacing: -1 },
+  planRow: { gap: space(1), alignItems: 'center', paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  planNum: { textAlign: 'center', fontFamily: font.display, fontSize: 15, color: color.accent },
+  planTitle: { textAlign: 'center', fontFamily: font.display, fontSize: 21, letterSpacing: -0.5, color: color.text },
+  meta: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space(6), paddingBottom: space(8), backgroundColor: color.bg },
 });

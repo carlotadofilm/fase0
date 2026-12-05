@@ -28,9 +28,9 @@ export default function Fases() {
             const end = STAGES[i + 1]?.from;
             const active = i === cur, past = i < cur;
             return (
-              <Animated.View key={st.name} entering={enter(i + 3)} style={[s.phase, active && { borderLeftColor: color.accent }, past && { borderLeftColor: color.text2 }]}>
+              <Animated.View key={st.name} entering={enter(i + 3)} style={[s.phase, active && { borderTopColor: color.accent }, past && { borderTopColor: color.text2 }]}>
                 <Text style={[s.num, active && { color: color.accent }]}>{String(i).padStart(2, '0')}</Text>
-                <View style={{ flex: 1 }}>
+                <View style={{ alignSelf: 'stretch' }}>
                   <Text style={[s.name, i > cur && { color: color.text2 }]}>{st.name}</Text>
                   <Body dim style={{ fontSize: 14 }}>{end ? `Días ${st.from + 1}–${end}` : `Día ${st.from + 1} en adelante`} · {st.text}</Body>
                 </View>
@@ -60,14 +60,14 @@ export default function Fases() {
 }
 
 const s = StyleSheet.create({
-  phase: { flexDirection: 'row', alignItems: 'center', gap: space(4), paddingVertical: space(4), paddingLeft: space(4), borderLeftWidth: 2, borderLeftColor: color.line },
-  num: { fontFamily: font.display, fontSize: 22, color: color.text2, width: 36 },
-  name: { fontFamily: font.display, fontSize: 22, color: color.text, letterSpacing: -0.5 },
+  phase: { alignItems: 'center', gap: space(1), paddingVertical: space(4), borderTopWidth: 2, borderTopColor: color.line },
+  num: { textAlign: 'center', fontFamily: font.display, fontSize: 22, color: color.text2 },
+  name: { textAlign: 'center', fontFamily: font.display, fontSize: 22, color: color.text, letterSpacing: -0.5 },
   tick: { fontFamily: font.display, fontSize: 16, color: color.text2 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(4) },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(2), marginTop: space(4) },
   badge: { width: '31.5%', aspectRatio: 1.25, borderRadius: 18, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   badgeOn: { backgroundColor: color.accent, borderColor: color.accent },
   badgeNext: { borderColor: color.text, borderWidth: 1.5 },
-  badgeN: { fontFamily: font.display, fontSize: 30, letterSpacing: -1, color: color.text },
-  badgeL: { fontFamily: font.displayMedium, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, color: color.text2 },
+  badgeN: { textAlign: 'center', fontFamily: font.display, fontSize: 30, letterSpacing: -1, color: color.text },
+  badgeL: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, color: color.text2 },
 });

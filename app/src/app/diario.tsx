@@ -74,6 +74,6 @@ const s = StyleSheet.create({
   mood: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: space(2), paddingVertical: space(3), borderRadius: 14, borderWidth: 1, borderColor: color.line, minHeight: 104 },
   moodOn: { borderColor: color.accent },
   bar: { width: 6, borderRadius: 3, backgroundColor: color.text2 },
-  moodText: { fontFamily: font.bodyMedium, fontSize: 12, color: color.text },
-  input: { marginTop: space(8), marginBottom: space(2), minHeight: 160, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: space(4), color: color.text, fontFamily: font.body, fontSize: 16, lineHeight: 24 },
+  moodText: { textAlign: 'center', fontFamily: font.bodyMedium, fontSize: 12, color: color.text },
+  input: { textAlign: 'center', marginTop: space(8), marginBottom: space(2), minHeight: 160, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: space(4), color: color.text, fontFamily: font.body, fontSize: 16, lineHeight: 24 },
 });

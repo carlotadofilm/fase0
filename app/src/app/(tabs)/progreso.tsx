@@ -45,9 +45,9 @@ export default function Progreso() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
         <Animated.View entering={enter(0)}><Label>Progreso</Label></Animated.View>
-        <Animated.View entering={enter(1)} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space(3), marginTop: space(2) }}>
+        <Animated.View entering={enter(1)} style={{ alignItems: 'center', marginTop: space(2) }}>
           <Text style={s.huge}>{days}</Text>
-          <Text style={s.hugeUnit}>días{'\n'}cumpliendo</Text>
+          <Text style={s.hugeUnit}>días cumpliendo</Text>
         </Animated.View>
 
         {/* Camino de hitos */}
@@ -126,7 +126,7 @@ export default function Progreso() {
         ) : entries.map(([d, e]) => (
           <View key={d} style={s.entry}>
             <Text style={s.entryDate}>{new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
-            <View style={{ flex: 1 }}>
+            <View style={{ alignSelf: 'stretch' }}>
               <Text style={s.entryMood}>{MOODS[e.mood - 1]}</Text>
               {e.note ? <Body dim style={{ fontSize: 14 }} numberOfLines={3}>{e.note}</Body> : null}
             </View>
@@ -154,8 +154,8 @@ function Legend({ style, label }: { style: object; label: string }) {
 }
 
 const s = StyleSheet.create({
-  huge: { fontFamily: font.display, fontSize: 96, lineHeight: 100, letterSpacing: -5, color: color.accent },
-  hugeUnit: { fontFamily: font.display, fontSize: 20, lineHeight: 24, color: color.text, letterSpacing: -0.4, paddingBottom: space(3) },
+  huge: { textAlign: 'center', fontFamily: font.display, fontSize: 96, lineHeight: 100, letterSpacing: -5, color: color.accent },
+  hugeUnit: { textAlign: 'center', fontFamily: font.display, fontSize: 20, lineHeight: 24, color: color.text, letterSpacing: -0.4, paddingBottom: space(3) },
   track: { flexDirection: 'row', marginTop: space(8), marginBottom: space(4) },
   trackLine: { position: 'absolute', left: '5%', right: '5%', top: 6, height: 1, backgroundColor: color.line },
   node: { width: 13, height: 13, borderRadius: 7, borderWidth: 1, borderColor: color.text2, backgroundColor: color.bg },
@@ -172,16 +172,16 @@ const s = StyleSheet.create({
   cellUnknown: { borderWidth: 1, borderColor: color.line, borderStyle: 'dashed' },
   cellToday: { borderWidth: 2, borderColor: color.text },
   cellN: { fontFamily: font.display, fontSize: 14, color: color.text },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space(4), marginTop: space(3) },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(4), marginTop: space(3) },
   legendText: { fontFamily: font.body, fontSize: 13, color: color.text2 },
-  habit: { fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.text },
-  habitGoal: { fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
+  habit: { textAlign: 'center', fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.text },
+  habitGoal: { textAlign: 'center', fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
   bars: { flexDirection: 'row', gap: space(2), height: 130, marginTop: space(5), marginBottom: space(2) },
   barN: { fontFamily: font.displayMedium, fontSize: 12, color: color.text2 },
   barTrack: { flex: 1, width: '70%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: color.surface, overflow: 'hidden' },
   barFill: { width: '100%', backgroundColor: color.text2, borderRadius: 6 },
   barL: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2 },
-  entry: { flexDirection: 'row', gap: space(4), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  entryDate: { fontFamily: font.displayMedium, fontSize: 12, color: color.text2, width: 70, textTransform: 'uppercase', letterSpacing: 0.5 },
-  entryMood: { fontFamily: font.display, fontSize: 18, color: color.text },
+  entry: { alignItems: 'center', gap: space(1), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  entryDate: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, color: color.text2, textTransform: 'uppercase', letterSpacing: 0.5 },
+  entryMood: { textAlign: 'center', fontFamily: font.display, fontSize: 18, color: color.text },
 });
