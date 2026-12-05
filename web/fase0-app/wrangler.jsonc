@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fase0-app",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
+  },
+  "d1_databases": [
+    // database_id: lo da `npx wrangler d1 create fase0-app` (ver README)
+    { "binding": "DB", "database_name": "fase0-app", "database_id": "REEMPLAZAR" }
+  ],
+  // Aviso por email: requiere fase0.app dado de alta en Cloudflare Email Service.
+  "send_email": [{ "name": "EMAIL" }],
+  // NOTIFY_TO va como secreto (wrangler secret put NOTIFY_TO), no en el repo.
+  "vars": {
+    "NOTIFY_FROM": "avisos@fase0.app"
+  },
+  "routes": [{ "pattern": "fase0.app", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

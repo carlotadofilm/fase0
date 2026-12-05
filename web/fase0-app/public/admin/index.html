@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>fase0 · Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101110;--sf:#1C201D;--ac:#D1FA65;--tx:#F5F5F0;--t2:#939B95;--ln:#2A2F2B;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,.k b{font-family:"Space Grotesk",sans-serif;font-weight:600;letter-spacing:-.03em;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+header{display:flex;align-items:center;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--ln)}
+.logo{font:600 22px "Space Grotesk",sans-serif;letter-spacing:-.06em}.logo i{color:var(--ac);font-style:normal}
+header span{color:var(--t2)}
+header .sp{flex:1}
+button,.btn{font:500 14px "Space Grotesk",sans-serif;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.pri{background:var(--ac);color:#101110;border:0}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#login{max-width:360px;margin:15vh auto 0;display:grid;gap:14px}
+#login h1{font-size:28px}
+input{font:16px Inter,sans-serif;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;min-height:48px;width:100%}
+.err{color:#E86A5A;min-height:1.5em;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);margin:28px 0}
+.k{background:var(--bg);padding:20px}
+.k b{display:block;font-size:clamp(28px,4vw,40px)}
+.k span{color:var(--t2);font-size:13px}
+h2{font-size:20px;margin:36px 0 14px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:140px;border-bottom:1px solid var(--ln)}
+.chart div{flex:1;background:var(--ac);opacity:.85;min-height:2px;border-radius:2px 2px 0 0;position:relative}
+.chart div:hover{opacity:1}
+.axis{display:flex;justify-content:space-between;color:var(--t2);font-size:12px;margin-top:6px}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:40px}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--ln)}
+.bars i{grid-column:1/-1;height:4px;background:var(--sf);border-radius:4px;overflow:hidden}
+.bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--ac)}
+.bars em{font-style:normal;color:var(--t2);text-align:right}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:36px 0 14px}
+.tools h2{margin:0}
+.tools input{max-width:260px;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--t2);font-weight:500;padding:10px 8px;border-bottom:1px solid var(--ln)}
+td{padding:10px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+td.c{overflow-wrap:anywhere}
+.empty{color:var(--t2);padding:24px 0}
+.note{color:var(--t2);font-size:13px;margin-top:24px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}
+  thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid var(--ln)}td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form id="login" hidden>
+    <div class="logo">fase0<i>.</i></div>
+    <h1>Panel privado</h1>
+    <label for="pw" style="color:var(--t2)">Contraseña</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="pri" type="submit">Entrar</button>
+    <p class="err" id="lerr" role="alert"></p>
+  </form>
+
+  <main id="app" hidden>
+    <header>
+      <div class="logo">fase0<i>.</i></div><span>Panel</span>
+      <div class="sp"></div>
+      <a class="btn" href="/api/admin/export.csv">Descargar CSV</a>
+      <button id="out" type="button">Salir</button>
+    </header>
+    <section class="kpis" aria-label="Resumen">
+      <div class="k"><b id="k1">0</b><span>Personas en la lista</span></div>
+      <div class="k"><b id="k2">0</b><span>Nuevas últimos 7 días</span></div>
+      <div class="k"><b id="k3">0</b><span>Visitas últimos 30 días</span></div>
+      <div class="k"><b id="k4">0 %</b><span>Inscripciones / visitas (30 días)</span></div>
+    </section>
+    <div class="cols">
+      <div><h2>Visitas por día</h2><div class="chart" id="chart"></div><div class="axis"><span id="a1"></span><span id="a2"></span></div></div>
+      <div><h2>Hábito principal</h2><div class="bars" id="habits"></div></div>
+    </div>
+    <div class="tools"><h2>Personas apuntadas</h2><input id="q" type="search" placeholder="Buscar nombre o contacto" aria-label="Buscar"></div>
+    <table><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Hábito</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="note">Datos personales: úsalos solo para avisar del Club. Las visitas se cuentan sin cookies ni IP.</p>
+  </main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let all=[];
+const fmt=iso=>{const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})};
+
+function rows(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=all.filter(s=>!q||(s.name+' '+s.contact).toLowerCase().includes(q));
+  $('rows').innerHTML=list.length?list.map(s=>`<tr><td>${esc(fmt(s.created_at))}</td><td>${esc(s.name)}</td><td class="c">${esc(s.contact)}</td><td>${esc(s.habit||'—')}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${all.length?'Sin resultados.':'Todavía no se ha apuntado nadie.'}</td></tr>`;
+}
+function render(d){
+  all=d.signups;
+  const week=Date.now()-7*864e5;
+  const visits=d.visitsByDay.reduce((a,v)=>a+v.n,0);
+  const last30=all.filter(s=>new Date(s.created_at)>=Date.now()-30*864e5).length;
+  $('k1').textContent=all.length;
+  $('k2').textContent=all.filter(s=>new Date(s.created_at)>=week).length;
+  $('k3').textContent=visits;
+  $('k4').textContent=visits?(last30/visits*100).toFixed(1).replace('.',',')+' %':'—';
+  // 30 días completos, con ceros
+  const map=Object.fromEntries(d.visitsByDay.map(v=>[v.day,v.n])),days=[];
+  for(let i=29;i>=0;i--){const t=new Date(Date.now()-i*864e5).toISOString().slice(0,10);days.push([t,map[t]||0])}
+  const max=Math.max(1,...days.map(x=>x[1]));
+  $('chart').innerHTML=days.map(([t,n])=>`<div style="height:${n/max*100}%" title="${esc(t)}: ${n} visitas"></div>`).join('');
+  $('a1').textContent=days[0][0].slice(5).split('-').reverse().join('/');$('a2').textContent='hoy';
+  const hc={};all.forEach(s=>{const h=s.habit||'Sin indicar';hc[h]=(hc[h]||0)+1});
+  const hs=Object.entries(hc).sort((a,b)=>b[1]-a[1]),hm=Math.max(1,...hs.map(x=>x[1]));
+  $('habits').innerHTML=hs.length?hs.map(([h,n])=>`<div><span>${esc(h)}</span><em>${n}</em><i style="--w:${n/hm*100}%"></i></div>`).join(''):'<p class="empty">Sin datos.</p>';
+  rows();
+}
+async function load(){
+  const r=await fetch('/api/admin/data',{credentials:'same-origin'});
+  if(r.status===401){$('app').hidden=true;$('login').hidden=false;$('pw').focus();return}
+  if(!r.ok){$('login').hidden=false;$('lerr').textContent='No se pudieron cargar los datos.';return}
+  $('login').hidden=true;$('app').hidden=false;render(await r.json());
+}
+$('login').addEventListener('submit',async e=>{
+  e.preventDefault();$('lerr').textContent='';
+  const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pw').value})});
+  if(r.ok){$('pw').value='';load()}else{const j=await r.json().catch(()=>({}));$('lerr').textContent=j.error||'Error.'}
+});
+$('out').addEventListener('click',async()=>{await fetch('/api/admin/logout',{method:'POST'});location.reload()});
+$('q').addEventListener('input',rows);
+load();
+}
+</script>
+</body>
+</html>
