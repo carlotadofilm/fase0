@@ -27,7 +27,8 @@ export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?:
   const shapes = nucleoShapes(stage).map((sh, i) => sh.kind === 'circle'
     ? <Circle key={i} cx={sh.cx ?? 100} cy={sh.cy ?? 100} r={sh.r} fill={sh.fill ?? 'none'} fillOpacity={sh.fill ? sh.opacity : undefined}
         stroke={sh.stroke} strokeOpacity={sh.stroke ? sh.opacity : undefined} strokeWidth={sh.width ?? 1} strokeDasharray={sh.dash} />
-    : <Polygon key={i} points={polygonPoints(sh.sides, sh.r, sh.rot)} stroke={sh.stroke} strokeOpacity={sh.opacity} strokeWidth={sh.width ?? 1} fill="none" />);
+    : <Polygon key={i} points={polygonPoints(sh.sides, sh.r, sh.rot)} stroke={sh.stroke} strokeOpacity={sh.opacity} strokeWidth={sh.width ?? 1}
+        strokeDasharray={sh.dash} strokeLinejoin="round" fill={sh.fill ?? 'none'} fillOpacity={sh.fill ? sh.fillOpacity ?? 0.1 : undefined} />);
 
   return (
     <Animated.View style={[{ width: size, height: size }, style]} accessibilityLabel={`NÚCLEO, estado ${stage + 1} de 8`}>
