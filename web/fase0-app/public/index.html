@@ -153,6 +153,7 @@ footer a:hover{color:var(--tx)}
 /* hábitos */
 .habits{margin-top:48px;border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}
 .hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:28px 0;border-bottom:1px solid var(--ln);align-items:baseline}
+.hb.own{grid-column:1/-1}
 .hb h3{font-size:clamp(20px,2vw,24px);line-height:1.15}
 .hb span{font:500 13px "Space Grotesk",sans-serif;color:var(--ac)}
 .hb p{grid-column:1/-1;margin:4px 0 0;color:#C9CEC9;font-size:16px}
@@ -269,7 +270,7 @@ footer a:hover{color:var(--tx)}
   <p class="cap">Concepto de diseño con datos de ejemplo. La app está en desarrollo.</p>
 </section>
 
-<div class="tick" aria-hidden="true"><div><span>Pornografía</span><span>Masturbación</span><span>Redes sociales</span><span>Vídeos cortos y scroll</span><span>Mirar el móvil sin motivo</span><span>Móvil en la cama</span><span>Acostarse tarde</span><span>Videojuegos</span><span>Series en bucle</span><span>Procrastinación</span><span>Compras impulsivas</span><span>Pornografía</span><span>Masturbación</span><span>Redes sociales</span><span>Vídeos cortos y scroll</span><span>Mirar el móvil sin motivo</span><span>Móvil en la cama</span><span>Acostarse tarde</span><span>Videojuegos</span><span>Series en bucle</span><span>Procrastinación</span><span>Compras impulsivas</span></div></div>
+<div class="tick" aria-hidden="true"><div><span>Pornografía</span><span>Masturbación</span><span>Redes sociales</span><span>Vídeos cortos y scroll</span><span>Mirar el móvil sin motivo</span><span>Móvil en la cama</span><span>Acostarse tarde</span><span>Videojuegos</span><span>Series en bucle</span><span>Procrastinación</span><span>Compras impulsivas</span><span>Horas sentado y mala postura</span><span>Pornografía</span><span>Masturbación</span><span>Redes sociales</span><span>Vídeos cortos y scroll</span><span>Mirar el móvil sin motivo</span><span>Móvil en la cama</span><span>Acostarse tarde</span><span>Videojuegos</span><span>Series en bucle</span><span>Procrastinación</span><span>Compras impulsivas</span><span>Horas sentado y mala postura</span></div></div>
 
 <section class="mani2" id="mani" aria-labelledby="mani-t">
   <div class="pin wrap-in">
@@ -303,7 +304,8 @@ footer a:hover{color:var(--tx)}
     <div class="hb"><h3>Series en bucle</h3><p>Ver lo que quieres ver y apagar cuando acaba.</p></div>
     <div class="hb"><h3>Procrastinación</h3><p>Dejar de huir de lo importante, sin convertir la vida en una lista de tareas.</p></div>
     <div class="hb"><h3>Compras impulsivas</h3><p>Separar el deseo del momento de lo que de verdad quieres.</p></div>
-    <div class="hb"><h3>Tu propio hábito</h3><p>Ponle nombre a lo que quieres cambiar y trabájalo igual.</p></div>
+    <div class="hb"><h3>Horas sentado y mala postura</h3><p>Levantarte a tiempo y que tu espalda no pague tu jornada.</p></div>
+    <div class="hb own"><h3>Tu propio hábito</h3><p>Ponle nombre a lo que quieres cambiar y trabájalo igual.</p></div>
   </div>
   <p class="cap" style="text-align:left">Puedes trabajar varios hábitos a la vez. La lista crecerá con el tiempo.</p>
 </div></section>
@@ -385,7 +387,7 @@ footer a:hover{color:var(--tx)}
       </div>
       <div class="fl">
         <label for="jhabit">Hábito principal que quieres dejar (opcional)</label>
-        <select id="jhabit" name="habit"><option value="">Prefiero no decirlo</option><option>Pornografía</option><option>Masturbación</option><option>Redes sociales</option><option>Vídeos cortos y scroll</option><option>Mirar el móvil sin motivo</option><option>Móvil en la cama</option><option>Acostarse tarde</option><option>Videojuegos</option><option>Series en bucle</option><option>Procrastinación</option><option>Compras impulsivas</option><option>Otro</option></select>
+        <select id="jhabit" name="habit"><option value="">Prefiero no decirlo</option><option>Pornografía</option><option>Masturbación</option><option>Redes sociales</option><option>Vídeos cortos y scroll</option><option>Mirar el móvil sin motivo</option><option>Móvil en la cama</option><option>Acostarse tarde</option><option>Videojuegos</option><option>Series en bucle</option><option>Procrastinación</option><option>Compras impulsivas</option><option>Horas sentado y mala postura</option><option>Otro</option></select>
       </div>
       <input class="hp" type="text" name="website" id="jweb" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="ok"><input type="checkbox" id="consent" required> <span>Doy mi consentimiento explícito para que fase0 guarde estos datos, incluido el hábito si lo indico, solo para avisarme cuando abra el Club. Podré darme de baja cuando quiera. <a href="/privacidad">Política de privacidad</a>.</span></label>

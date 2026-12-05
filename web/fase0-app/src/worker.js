@@ -12,7 +12,7 @@
 const HABITS = [
   'Pornografía', 'Masturbación', 'Redes sociales', 'Vídeos cortos y scroll',
   'Mirar el móvil sin motivo', 'Móvil en la cama', 'Acostarse tarde', 'Videojuegos',
-  'Series en bucle', 'Procrastinación', 'Compras impulsivas', 'Otro',
+  'Series en bucle', 'Procrastinación', 'Compras impulsivas', 'Horas sentado y mala postura', 'Otro',
 ];
 const SESSION_HOURS = 8;
 const enc = new TextEncoder();
