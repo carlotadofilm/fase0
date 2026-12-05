@@ -19,6 +19,10 @@
     "NOTIFY_FROM": "avisos@fase0.app"
   },
   // Paso 2 (cuando fase0.app esté en Cloudflare), descomentar:
-  // "routes": [{ "pattern": "fase0.app", "custom_domain": true }],
+  "routes": [
+    { "pattern": "fase0.app", "custom_domain": true },
+    { "pattern": "www.fase0.app", "custom_domain": true }
+  ],
+  "preview_urls": false,
   "observability": { "enabled": true }
 }
