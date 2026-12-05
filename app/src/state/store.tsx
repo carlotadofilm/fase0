@@ -1,0 +1,63 @@
+// Estado de la app. v0.1: solo en memoria (se borra al cerrar la app).
+// La persistencia cifrada (SQLite + SQLCipher) llega cuando haya development build.
+import { createContext, useContext, useMemo, useReducer } from 'react';
+import { localDateKey } from '../core/dates.ts';
+import type { HabitLog, DayValue } from '../core/streaks.ts';
+import type { XpEvent } from '../core/progress.ts';
+
+type State = {
+  onboarded: boolean;
+  activeHabits: string[];
+  habitStart: Record<string, string>;
+  logs: Record<string, HabitLog>;
+  xp: XpEvent[];
+  done: Record<string, string[]>; // fecha -> misiones completadas
+  swapped: Record<string, string[]>; // fecha -> misiones sustituidas
+  urges: { at: string; habitId: string; helped?: number }[];
+};
+
+type Action =
+  | { type: 'finishOnboarding'; habits: string[] }
+  | { type: 'log'; habitId: string; day: string; value: DayValue }
+  | { type: 'completeMission'; id: string; xp: number; day: string }
+  | { type: 'swapMission'; id: string; day: string }
+  | { type: 'urge'; habitId: string; helped?: number }
+  | { type: 'reset' };
+
+const initial: State = { onboarded: false, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [] };
+
+function reducer(s: State, a: Action): State {
+  switch (a.type) {
+    case 'finishOnboarding': {
+      const today = localDateKey(new Date());
+      return { ...s, onboarded: true, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, today])) };
+    }
+    case 'log':
+      return { ...s, logs: { ...s.logs, [a.habitId]: { ...s.logs[a.habitId], [a.day]: a.value } } };
+    case 'completeMission': {
+      const id = `mission:${a.id}:${a.day}`;
+      if (s.xp.some((e) => e.id === id)) return s; // idempotente
+      return { ...s, xp: [...s.xp, { id, amount: a.xp }], done: { ...s.done, [a.day]: [...(s.done[a.day] ?? []), a.id] } };
+    }
+    case 'swapMission':
+      return { ...s, swapped: { ...s.swapped, [a.day]: [...(s.swapped[a.day] ?? []), a.id] } };
+    case 'urge':
+      return { ...s, urges: [...s.urges, { at: new Date().toISOString(), habitId: a.habitId, helped: a.helped }] };
+    case 'reset':
+      return initial;
+  }
+}
+
+const Ctx = createContext<{ state: State; dispatch: React.Dispatch<Action> } | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, initial);
+  const value = useMemo(() => ({ state, dispatch }), [state]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('StoreProvider missing');
+  return c;
+}

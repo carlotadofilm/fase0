@@ -1,0 +1,31 @@
+# DESIGN_SYSTEM — FASE0 (v0, pendiente de aprobación)
+
+## Color
+| Token | Hex | Uso |
+|---|---|---|
+| bg | #101110 | fondo |
+| surface | #1C201D | superficies, separadores rellenos |
+| accent | #D1FA65 | acción principal, NÚCLEO, un acento por pantalla |
+| text | #F5F5F0 | texto principal |
+| text-2 | #939B95 | texto secundario (contraste ~6.9:1 sobre bg, AA) |
+| line | #2A2F2B | líneas finas |
+Texto sobre acento siempre #101110. Sin gradientes.
+
+## Tipografía
+- Display: Space Grotesk 500–700, tracking negativo (−2 a −4 %), cifras grandes.
+- Texto: Inter 400–500, 16 px base web / 17 pt app; interlineado 1.5.
+- Etiquetas: Space Grotesk 500, mayúsculas, tracking +12 %, 11–12 px.
+- Soporte de texto dinámico en la app.
+
+## Espaciado y forma
+Escala 4 pt: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Radios: 0 (editorial) y 12 (controles). Área táctil mínima 44 pt. Preferir líneas y espacio negativo a tarjetas.
+
+## Movimiento
+Ligero, 200–600 ms, easing suave. Respetar `prefers-reduced-motion` / Reducir movimiento.
+
+## NÚCLEO (v0)
+Geometría vectorial: punto → anillo → polígonos concéntricos → estructura compleja.
+1 Origen · 2 Activación · 3 Expansión · 4 Evolución. Representa progreso en el programa, nunca salud.
+
+## Voz
+Español de España, tuteo, frases cortas, sin moralizar, sin promesas, sin jerga de autoayuda.

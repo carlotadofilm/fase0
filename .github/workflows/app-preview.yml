@@ -1,0 +1,79 @@
+# Publica una versión de prueba de la app para abrirla en Expo Go.
+# Se ejecuta en cada push a main que toque app/, o a mano desde la pestaña Actions.
+# Requiere el secreto EXPO_TOKEN (Settings → Secrets and variables → Actions).
+name: App · versión de prueba
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app-preview.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: app-preview
+  cancel-in-progress: true
+
+jobs:
+  test-and-publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Tests del motor
+        run: npm test
+
+      - name: Comprobar tipos
+        run: npm run typecheck
+
+      - name: Comprobar EXPO_TOKEN
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "::warning::Falta el secreto EXPO_TOKEN: los tests pasan, pero no se publica la versión de prueba."
+            echo "NO_TOKEN=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Preparar EAS
+        if: env.NO_TOKEN != '1'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Enlazar proyecto de Expo
+        if: env.NO_TOKEN != '1'
+        run: |
+          eas init --non-interactive --force
+          eas update:configure --non-interactive
+
+      - name: Publicar versión de prueba
+        if: env.NO_TOKEN != '1'
+        run: |
+          MSG="$(git log -1 --pretty=%s)"
+          eas update --branch preview --platform ios --message "$MSG" --non-interactive --json > /tmp/update.json
+          PROJECT_ID=$(node -p "require('./app.json').expo.extra.eas.projectId")
+          GROUP=$(node -p "require('/tmp/update.json')[0].group")
+          QR="https://qr.expo.dev/eas-update?slug=exp&projectId=${PROJECT_ID}&groupId=${GROUP}"
+          URL=$(curl -s "${QR}&format=url")
+          {
+            echo "## Versión de prueba publicada"
+            echo ""
+            echo "Escanea este código con la cámara del iPhone (Expo Go instalado y con sesión iniciada):"
+            echo ""
+            echo "![QR](${QR})"
+            echo ""
+            echo "Enlace directo: ${URL}"
+            echo ""
+            echo "Mensaje: ${MSG}"
+          } >> "$GITHUB_STEP_SUMMARY"

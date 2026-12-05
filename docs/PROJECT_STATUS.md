@@ -1,0 +1,29 @@
+# PROJECT_STATUS — FASE0
+_Última actualización: 2026-12-05_
+
+## Fase actual
+**0 · Planificación** (en curso). Pendiente de aprobación de Carlota para pasar a Fase 1 (Design System).
+
+## Hecho
+- Dominios pagados: 21,89 $. Público fijado: hombres 18–35, España. Sin Mac: Expo + EAS Build.
+- Plan técnico del MVP: `docs/MVP_PLAN.md` (v0, pendiente de aprobación).
+- Documentación base creada en `docs/`: PROJECT_STATUS, DECISIONS, ARCHITECTURE, DESIGN_SYSTEM, ROADMAP, BUDGET, BACKLOG.
+- Propuesta visual v0 de la one-page fase0.app: `web/fase0-app/index.html` (HTML estático, sin dependencias, sin cookies, sin formularios).
+- Documentos previos de referencia: `CLAUDE_FASE0.md` (→ CLAUDE.md), `PRODUCT_SPEC_FASE0.md` (→ PRODUCT_SPEC.md), `FASE0_Master_Board.html`.
+
+## Bloqueos / decisiones pendientes de Carlota
+1. Repositorio: crear `fase0` privado en GitHub (cuenta carlotadofilm ya existe). Claude no puede crearlo desde aquí; Carlota lo crea y Claude lo conecta.
+2. Hosting web (propuesta: Cloudflare Pages, gratis). Registrador de los dominios y DNS.
+3. Alcance decidido: catálogo de ≥10 hábitos + propio, varios a la vez (ver MVP_PLAN §0). Pendiente: aprobar la lista, el máximo de 3 simultáneos y Free = 1 hábito / PRO = 3.
+4. Apple Developer: no se paga hasta validar. Cuando toque: individual (nombre real visible como vendedor) u organización (empresa + D-U-N-S).
+5. Captación previa al lanzamiento: ¿lista de espera con email o solo "Próximamente"?
+6. Datos legales para privacidad/términos: titular (persona física/autónoma/sociedad), email de contacto.
+7. Aprobación (o cambios) de la dirección visual v0 de la web.
+
+Resuelto: dominios 21,89 $ (USD); público hombres 18–35; sin Mac → Expo; tiene iPhone (Expo Go); Apple no se paga hasta validar.
+
+## Siguiente paso
+Con 1 y 3 resueltos: crear repo, mover docs, iniciar Fase 1 (tokens de diseño + NÚCLEO en SVG + web publicable).
+
+## Tests
+Ninguno ejecutado todavía (no hay código de app).
