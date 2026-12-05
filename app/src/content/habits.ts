@@ -31,6 +31,8 @@ export const HABITS: Habit[] = [
     alternatives: ['Haz solo los primeros dos minutos', 'Escribe el siguiente paso en un papel', 'Ordena la mesa y empieza'] },
   { id: 'shopping', name: 'Compras impulsivas', question: '¿Has comprado algo por impulso hoy?', sensitive: false,
     alternatives: ['Deja el carrito 48 horas', 'Apunta qué sentías antes de querer comprar', 'Borra la tarjeta guardada'] },
+  { id: 'sitting', name: 'Horas sentado y mala postura', question: '¿Has pasado más de 2 horas seguidas sentado sin levantarte?', sensitive: false,
+    alternatives: ['Levántate y camina tres minutos', 'Estira cuello, hombros y espalda despacio', 'Sube la pantalla a la altura de los ojos y apoya la espalda'] },
 ];
 
 export const MAX_ACTIVE_HABITS = 3;
