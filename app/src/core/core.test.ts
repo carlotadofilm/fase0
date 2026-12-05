@@ -47,3 +47,47 @@ test('misiones: deterministas, sin repetir categoría, respetan exclusiones', ()
   const c = pickDailyMissions('2026-12-05', 's', pool, { exclude: [a[0].id] });
   assert.ok(!c.some((m) => m.id === a[0].id));
 });
+
+import { EMPTY_PROFILE, missionScore, rankForProfile, type Profile } from './profile.ts';
+
+const POOL: Mission[] = [
+  { id: 'run', title: '', detail: '', category: 'movimiento', xp: 100, minutes: 30, intensity: 'activa' },
+  { id: 'walk', title: '', detail: '', category: 'movimiento', xp: 80, minutes: 20 },
+  { id: 'call', title: '', detail: '', category: 'conexión', xp: 80, minutes: 10, social: true },
+  { id: 'nothing', title: '', detail: '', category: 'descanso', xp: 80, minutes: 10 },
+  { id: 'draw', title: '', detail: '', category: 'creación', xp: 60, minutes: 15 },
+  { id: 'tidy', title: '', detail: '', category: 'entorno', xp: 60, minutes: 15 },
+  { id: 'water', title: '', detail: '', category: 'hábitos', xp: 50, minutes: 1 },
+  { id: 'journal', title: '', detail: '', category: 'reflexión', xp: 60, minutes: 5 },
+];
+
+test('perfil: filtra por tiempo, intensidad y preferencia social', () => {
+  const p: Profile = { ...EMPTY_PROFILE, availability: 15, intensity: 'suave', social: false };
+  assert.equal(missionScore(POOL[0], p), -Infinity); // 30 min y activa
+  assert.equal(missionScore(POOL[2], p), -Infinity); // social
+  assert.ok(missionScore(POOL[3], p) >= 0);
+});
+
+test('perfil: desencadenantes y gustos suben la prioridad', () => {
+  const p: Profile = { ...EMPTY_PROFILE, availability: 60, triggers: ['soledad'], likes: ['creación'] };
+  assert.ok(missionScore(POOL[2], p) > missionScore(POOL[6], p));
+  assert.ok(missionScore(POOL[4], p) > missionScore(POOL[6], p));
+});
+
+test('perfil: con una persona en soledad, la conexión aparece en sus misiones casi siempre', () => {
+  const p: Profile = { ...EMPTY_PROFILE, availability: 60, triggers: ['soledad'], likes: ['conexión'] };
+  const w = new Map(rankForProfile(POOL, p).map((x) => [x.mission.id, x.score]));
+  let hits = 0;
+  for (let d = 1; d <= 28; d++) {
+    const day = `2026-12-${String(d).padStart(2, '0')}`;
+    if (pickDailyMissions(day, 'x', POOL, { weights: w }).some((m) => m.id === 'call')) hits++;
+  }
+  assert.ok(hits >= 25, `solo ${hits}/28`);
+});
+
+test('perfil: si el filtro deja muy pocas, se relaja en vez de dejar el día vacío', () => {
+  const p: Profile = { ...EMPTY_PROFILE, availability: 5, intensity: 'suave', social: false };
+  const ranked = rankForProfile(POOL, p);
+  assert.ok(ranked.length >= 3);
+  assert.equal(pickDailyMissions('2026-12-05', 'x', POOL, { weights: new Map(ranked.map((x) => [x.mission.id, x.score])) }).length, 3);
+});

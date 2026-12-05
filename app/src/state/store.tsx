@@ -4,9 +4,11 @@ import { createContext, useContext, useMemo, useReducer } from 'react';
 import { localDateKey } from '../core/dates.ts';
 import type { HabitLog, DayValue } from '../core/streaks.ts';
 import type { XpEvent } from '../core/progress.ts';
+import { EMPTY_PROFILE, type Profile } from '../core/profile.ts';
 
 type State = {
   onboarded: boolean;
+  profile: Profile;
   activeHabits: string[];
   habitStart: Record<string, string>;
   logs: Record<string, HabitLog>;
@@ -17,20 +19,24 @@ type State = {
 };
 
 type Action =
-  | { type: 'finishOnboarding'; habits: string[] }
+  | { type: 'finishOnboarding'; habits: string[]; profile: Profile }
   | { type: 'log'; habitId: string; day: string; value: DayValue }
   | { type: 'completeMission'; id: string; xp: number; day: string }
   | { type: 'swapMission'; id: string; day: string }
   | { type: 'urge'; habitId: string; helped?: number }
+  | { type: 'editProfile' }
   | { type: 'reset' };
 
-const initial: State = { onboarded: false, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [] };
+const initial: State = { onboarded: false, profile: EMPTY_PROFILE, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [] };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'finishOnboarding': {
       const today = localDateKey(new Date());
-      return { ...s, onboarded: true, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, today])) };
+      return { ...s, onboarded: true, profile: a.profile, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, s.habitStart[h] ?? today])) };
+    }
+    case 'editProfile': {
+      return { ...s, onboarded: false };
     }
     case 'log':
       return { ...s, logs: { ...s.logs, [a.habitId]: { ...s.logs[a.habitId], [a.day]: a.value } } };

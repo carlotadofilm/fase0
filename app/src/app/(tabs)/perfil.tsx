@@ -13,10 +13,26 @@ export default function Perfil() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: space(6) }}>
         <Label>Perfil</Label>
-        <Title style={{ marginTop: space(2) }}>Tus hábitos</Title>
+        <Title style={{ marginTop: space(2) }}>{state.profile.name || 'Tu perfil'}</Title>
         {state.activeHabits.map((id) => (
-          <Body key={id} style={{ marginTop: space(2) }}>· {HABITS.find((h) => h.id === id)!.name}</Body>
+          <Body key={id} style={{ marginTop: space(2) }}>
+            {HABITS.find((h) => h.id === id)!.name}<Text style={{ color: color.text2 }}> · {state.profile.goals[id] === 'dejar' ? 'dejarlo' : 'reducir'}</Text>
+          </Body>
         ))}
+        {[
+          ['Momentos', state.profile.moments.join(', ')],
+          ['Desencadenantes', state.profile.triggers.join(', ')],
+          ['Te gusta', state.profile.likes.join(', ')],
+          ['Tiempo por misión', `${state.profile.availability} min · ${state.profile.intensity === 'suave' ? 'actividad suave' : 'sin límite de actividad'}${state.profile.social ? '' : ' · sin misiones sociales'}`],
+          ['Quieres recuperar', state.profile.motives.join(', ')],
+        ].filter(([, v]) => v).map(([k, v]) => (
+          <View key={k} style={{ marginTop: space(3) }}>
+            <Text style={s.k}>{k}</Text>
+            <Body>{v}</Body>
+          </View>
+        ))}
+        <Button variant="ghost" label="Editar perfil" style={{ marginTop: space(4) }}
+          onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
 
         <Rule />
         <Label>Club · en preparación</Label>
@@ -41,5 +57,6 @@ export default function Perfil() {
 }
 
 const s = StyleSheet.create({
+  k: { fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: color.text2 },
   version: { fontFamily: font.body, fontSize: 12, color: color.text2 },
 });

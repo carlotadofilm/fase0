@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HABITS } from '../content/habits.ts';
 import { useStore } from '../state/store.tsx';
 import { Body, Button, Label, Title } from '../ui/kit.tsx';
+import { Breath } from '../ui/motion.tsx';
 import { color, font, space } from '../ui/theme.ts';
 
 const PAUSE = 60;
@@ -45,8 +46,11 @@ export default function Impulso() {
         {step === 'pause' && (
           <View style={s.center}>
             <Label>Pausa</Label>
-            <Text style={s.count} accessibilityLiveRegion="polite">{left}</Text>
-            <Body dim style={{ textAlign: 'center' }}>No tienes que hacer nada.{'\n'}Solo esperar un minuto y respirar.</Body>
+            <View style={{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center' }}>
+              <Breath size={240} />
+              <Text style={s.count} accessibilityLiveRegion="polite">{left}</Text>
+            </View>
+            <Body dim style={{ textAlign: 'center' }}>Respira con el círculo: entra cuando crece,{'\n'}sale cuando se encoge.</Body>
             <Pressable onPress={() => setStep('choose')} style={{ marginTop: space(8) }}>
               <Text style={{ color: color.text2, textDecorationLine: 'underline', fontFamily: font.body }}>Saltar pausa</Text>
             </Pressable>
@@ -95,6 +99,6 @@ export default function Impulso() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(3) },
-  count: { fontFamily: font.display, fontSize: 120, letterSpacing: -6, color: color.accent },
+  count: { fontFamily: font.display, fontSize: 96, letterSpacing: -5, color: color.accent },
   rate: { flex: 1, minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
 });

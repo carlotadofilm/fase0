@@ -1,0 +1,77 @@
+// Movimiento ligero y con propósito. Respeta "Reducir movimiento" del sistema.
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing, FadeIn, FadeInDown, FadeOutUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue,
+  withRepeat, withSequence, withSpring, withTiming,
+} from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { color, font, space } from './theme.ts';
+
+/** Entrada escalonada para listas y bloques. */
+export const enter = (i = 0) => FadeInDown.duration(420).delay(80 * i).reduceMotion(ReduceMotion.System);
+export const fade = (i = 0) => FadeIn.duration(500).delay(80 * i).reduceMotion(ReduceMotion.System);
+
+/** Barra de progreso que se llena con suavidad. */
+export function ProgressBar({ value, width = 160 }: { value: number; width?: number | `${number}%` }) {
+  const v = useSharedValue(0);
+  useEffect(() => { v.value = withTiming(Math.max(0, Math.min(1, value)), { duration: 700, easing: Easing.out(Easing.cubic) }); }, [value]);
+  const st = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
+  return (
+    <View style={{ height: 3, width, backgroundColor: color.line, borderRadius: 2, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: 3, backgroundColor: color.accent }, st]} />
+    </View>
+  );
+}
+
+/** Chip seleccionable con pequeño rebote al marcarse. */
+export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const sc = useSharedValue(1);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  return (
+    <Animated.View style={st}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: on }}
+        onPress={() => {
+          Haptics.selectionAsync();
+          sc.value = withSequence(withTiming(0.94, { duration: 80 }), withSpring(1, { damping: 8 }));
+          onPress();
+        }}
+        style={[s.chip, on && { borderColor: color.accent, backgroundColor: 'rgba(209,250,101,0.08)' }]}
+      >
+        <Text style={[s.chipText, on && { color: color.accent }]}>{label}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** "+80 XP" que sube y se desvanece. */
+export function XpBurst({ amount }: { amount: number }) {
+  return (
+    <Animated.Text entering={FadeInDown.duration(300).reduceMotion(ReduceMotion.System)} exiting={FadeOutUp.duration(600)} style={s.burst}>
+      +{amount} XP
+    </Animated.Text>
+  );
+}
+
+/** Círculo que respira: 4 s inhalar, 4 s exhalar. */
+export function Breath({ size = 220 }: { size?: number }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(0.6);
+  useEffect(() => {
+    if (reduce) return;
+    v.value = withRepeat(withSequence(
+      withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
+      withTiming(0.6, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
+    ), -1, false);
+  }, [reduce]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: v.value }], opacity: 0.25 + (v.value - 0.6) }));
+  return <Animated.View style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: color.accent }, st]} />;
+}
+
+const s = StyleSheet.create({
+  chip: { minHeight: 44, paddingHorizontal: space(4), borderRadius: 22, borderWidth: 1, borderColor: color.line, justifyContent: 'center' },
+  chipText: { fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
+  burst: { position: 'absolute', right: 80, top: 14, width: 90, textAlign: 'right', fontFamily: font.display, fontSize: 14, color: color.accent },
+});

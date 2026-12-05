@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
+import Animated from 'react-native-reanimated';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../../core/dates.ts';
-import { pickDailyMissions } from '../../core/missions.ts';
 import { NUCLEO_STATES, levelForXp, levelProgress, nucleoStateIndex, totalXp } from '../../core/progress.ts';
 import { HABITS } from '../../content/habits.ts';
-import { MISSIONS } from '../../content/missions.ts';
+import { useTodayMissions } from '../../state/useTodayMissions.ts';
+import { ProgressBar, XpBurst, enter } from '../../ui/motion.tsx';
 import { useStore } from '../../state/store.tsx';
 import { Body, Button, Label, Rule } from '../../ui/kit.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
@@ -19,40 +20,51 @@ export default function Hoy() {
   const stage = nucleoStateIndex(xp);
   const done = state.done[today] ?? [];
   const swapped = state.swapped[today] ?? [];
-  const missions = useMemo(
-    () => pickDailyMissions(today, state.activeHabits.join(','), MISSIONS, { exclude: swapped }),
-    [today, state.activeHabits, swapped],
-  );
+  const missions = useTodayMissions(today, state.activeHabits, state.profile, swapped);
+  const [burst, setBurst] = useState<string | null>(null);
+  const [pulse, setPulse] = useState(0);
+  const complete = (id: string, xpAmount: number) => {
+    dispatch({ type: 'completeMission', id, xp: xpAmount, day: today });
+    setBurst(id);
+    setPulse((n) => n + 1);
+    setTimeout(() => setBurst((b) => (b === id ? null : b)), 1400);
+  };
+  const hour = new Date().getHours();
+  const hello = hour < 6 ? 'Buenas noches' : hour < 14 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches';
   const canSwap = swapped.length < 1;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: space(12) }}>
-        <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
+        <Animated.View entering={enter(0)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
+          <Text style={s.hello}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
+        </Animated.View>
 
-        <View style={{ alignItems: 'center', marginTop: space(4) }}>
-          <Nucleo stage={stage} />
+        <Animated.View entering={enter(1)} style={{ alignItems: 'center', marginTop: space(4) }}>
+          <Nucleo stage={stage} pulse={pulse} />
           <Label>{NUCLEO_STATES[stage].name}</Label>
           <Text style={s.big}>Nivel {levelForXp(xp)}</Text>
-          <View style={s.bar}><View style={[s.barFill, { width: `${Math.round(levelProgress(xp) * 100)}%` }]} /></View>
+          <View style={{ marginTop: space(3) }}><ProgressBar value={levelProgress(xp)} /></View>
           <Body dim style={{ fontSize: 13, marginTop: space(2) }}>{xp} XP</Body>
-        </View>
+        </Animated.View>
 
         <Button label="Tengo un impulso" onPress={() => router.push('/impulso')} style={{ marginTop: space(8) }} />
 
         <Rule />
         <Label>Misiones de hoy</Label>
-        {missions.map((m) => {
+        {missions.map((m, i) => {
           const isDone = done.includes(m.id);
           return (
-            <View key={m.id} style={s.mission}>
+            <Animated.View key={m.id} entering={enter(i + 2)} style={s.mission}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text>
                 <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>
                 <Text style={s.meta}>{m.category} · {m.minutes} min · +{m.xp} XP</Text>
               </View>
               <View style={{ gap: space(2), alignItems: 'flex-end' }}>
-                <Pressable accessibilityRole="button" disabled={isDone} onPress={() => dispatch({ type: 'completeMission', id: m.id, xp: m.xp, day: today })}
+                {burst === m.id && <XpBurst amount={m.xp} />}
+                <Pressable accessibilityRole="button" disabled={isDone} onPress={() => complete(m.id, m.xp)}
                   style={[s.check, isDone && { backgroundColor: color.accent, borderColor: color.accent }]}>
                   <Text style={{ color: isDone ? color.onAccent : color.text, fontFamily: font.bodyMedium }}>{isDone ? '✓' : 'Hecho'}</Text>
                 </Pressable>
@@ -62,7 +74,7 @@ export default function Hoy() {
                   </Pressable>
                 )}
               </View>
-            </View>
+            </Animated.View>
           );
         })}
 
@@ -94,8 +106,7 @@ export default function Hoy() {
 const s = StyleSheet.create({
   logo: { fontFamily: font.display, fontSize: 22, letterSpacing: -1, color: color.text },
   big: { fontFamily: font.display, fontSize: 40, letterSpacing: -1.5, color: color.text, marginTop: space(1) },
-  bar: { height: 3, width: 160, backgroundColor: color.line, borderRadius: 2, marginTop: space(3), overflow: 'hidden' },
-  barFill: { height: 3, backgroundColor: color.accent },
+  hello: { fontFamily: font.body, fontSize: 14, color: color.text2 },
   mission: { flexDirection: 'row', gap: space(4), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   mTitle: { fontFamily: font.display, fontSize: 18, color: color.text, letterSpacing: -0.3 },
   meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },

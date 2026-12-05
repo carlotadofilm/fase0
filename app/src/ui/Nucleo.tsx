@@ -1,6 +1,6 @@
 // NÚCLEO: geometría abstracta que gana complejidad con cada estado (0–7).
 import { useEffect } from 'react';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Polygon } from 'react-native-svg';
 import { color } from './theme.ts';
 
@@ -11,16 +11,29 @@ function polygon(sides: number, r: number, rot = 0): string {
   }).join(' ');
 }
 
-export function Nucleo({ stage, size = 220 }: { stage: number; size?: number }) {
+export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?: number; pulse?: number }) {
   const reduce = useReducedMotion();
   const spin = useSharedValue(0);
+  const breath = useSharedValue(1);
+  const kick = useSharedValue(1);
   useEffect(() => {
     if (reduce) return;
     spin.value = withRepeat(withTiming(360, { duration: 60000, easing: Easing.linear }), -1, false);
+    breath.value = withRepeat(withSequence(
+      withTiming(1.035, { duration: 3200, easing: Easing.inOut(Easing.sin) }),
+      withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }),
+    ), -1, false);
   }, [reduce]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
+  // Cada vez que cambia `pulse` (p. ej. al completar una misión) el NÚCLEO late una vez.
+  useEffect(() => {
+    if (reduce || pulse === 0) return;
+    kick.value = withSequence(withTiming(1.12, { duration: 140 }), withSpring(1, { damping: 6 }));
+  }, [pulse, reduce]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }, { scale: breath.value * kick.value }] }));
 
   const rings = [
+    stage === 0 && <Circle key="o0" cx={100} cy={100} r={34} stroke={color.text} strokeOpacity={0.18} strokeWidth={1} strokeDasharray="2 5" fill="none" />,
+    stage === 0 && <Circle key="o1" cx={100} cy={66} r={2.5} fill={color.text} fillOpacity={0.5} />,
     stage >= 1 && <Circle key="r1" cx={100} cy={100} r={34} stroke={color.accent} strokeOpacity={0.9} strokeWidth={1.2} fill="none" />,
     stage >= 2 && <Polygon key="p3" points={polygon(3, 58)} stroke={color.text} strokeOpacity={0.55} strokeWidth={1} fill="none" />,
     stage >= 3 && <Polygon key="p4" points={polygon(4, 62, Math.PI / 4)} stroke={color.text} strokeOpacity={0.4} strokeWidth={1} fill="none" />,
