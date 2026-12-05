@@ -5,6 +5,7 @@ _Última actualización: 2026-12-05_
 **0 · Planificación** (en curso). Pendiente de aprobación de Carlota para pasar a Fase 1 (Design System).
 
 ## Hecho
+- App v0.5 (05/12): entrada "¿Vives en automático? / Empieza de nuevo." con texto que se escribe en su sitio; onboarding obligatorio (nombre y respuestas; "Prefiero no decirlo" en momentos y desencadenantes); Hoy y Fases alineados a la izquierda (resto centrado); saludo con nombre y frase del día (pantalla al primer uso de cada día); diario se puede guardar solo con nota; insignias ocultas hasta conseguirlas con aviso en pantalla; barra de pestañas con píldora deslizante y arrastre; rebote y vibración ligera en botones; NÚCLEO sin estrella de seis puntas (geometría compartida en app/src/ui/nucleoShapes.ts, SVG en docs/brand/nucleo/). 19 tests en verde.
 - App v0.4 (05/12): onboarding premium (manifiesto + 8 pasos con frases propias de fase0, no citas), pestañas flotantes más grandes, contador "Días cumpliendo" con hitos abiertos (1, 3, 7, 14, 21, 30… 365 y luego cada 100; etapas Comienzo→Autonomía, sin final), celebración de hito, "¿Cuántas veces?" al marcar Sí, diario del día (ánimo, impulsos, misiones, nota), Progreso con calendario de 5 semanas y barras semanales por hábito, Perfil estilo red social. 19 tests en verde, tsc OK, flujo UI headless sin errores. Vista previa actualizada.
 - App v0.3 (05/12): seguimiento de misiones (momento decidido por misión, cierre del día, avisos locales con expo-notifications calculados por core/reminders.ts). 15 tests en verde. En la vista web los avisos se muestran como lista; reales solo en app nativa (Expo Go o build).
 - App v0.2 (05/12): onboarding de 9 pasos con perfil (core/profile.ts adapta misiones), editar perfil, animaciones con Reanimated respetando Reducir movimiento. 10 tests en verde. Vista previa web privada: https://claude.ai/artifact/5K2ZwurwXUofGdfcjwqyBA (la forma en que Carlota prueba en el móvil).
@@ -31,4 +32,4 @@ Resuelto: dominios 21,89 $ (USD); público hombres 18–35; sin Mac → Expo; ti
 Con 1 y 3 resueltos: crear repo, mover docs, iniciar Fase 1 (tokens de diseño + NÚCLEO en SVG + web publicable).
 
 ## Tests
-`cd app && npm test`: 19/19 en verde (05/12, v0.4). `npx tsc --noEmit` sin errores.
+`cd app && npm test`: 19/19 en verde (05/12, v0.5). `npx tsc --noEmit` sin errores.

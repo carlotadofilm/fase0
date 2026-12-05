@@ -1,17 +1,19 @@
-// Onboarding: crea el perfil para adaptar las misiones. Todo es opcional salvo la edad y los hábitos.
+// Onboarding: crea el perfil para adaptar las misiones. Cada paso necesita respuesta para avanzar;
+// en los pasos más personales existe "Prefiero no decirlo" (cuenta como respuesta y no guarda nada).
 // Las frases son de fase0 (interpretaciones propias), no citas de terceros.
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import Animated, { FadeIn, FadeInDown, FadeInRight, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../core/dates.ts';
 import { EMPTY_PROFILE, type Availability, type Goal, type Moment, type Motive, type Profile, type Trigger } from '../core/profile.ts';
 import { HABITS, MAX_ACTIVE_HABITS } from '../content/habits.ts';
 import { useStore } from '../state/store.tsx';
 import { missionsFor } from '../state/useTodayMissions.ts';
-import { Body, Button, Label, Quote, Title } from '../ui/kit.tsx';
-import { Option, enter } from '../ui/motion.tsx';
+import { Body, Button, Label, Quote } from '../ui/kit.tsx';
+import { Option, Tap } from '../ui/motion.tsx';
+import { Typewriter } from '../ui/Typewriter.tsx';
 import { Nucleo } from '../ui/Nucleo.tsx';
 import { color, font, space } from '../ui/theme.ts';
 
@@ -40,7 +42,7 @@ const STEPS = [
   { k: 'tiempo', label: 'Tu día', title: '¿Cuánto tiempo\ntienes para ti?', quote: 'No hace falta mucho tiempo. Hace falta que sea tuyo.' },
   { k: 'motivo', label: 'Motivo', title: '¿Qué quieres\nrecuperar?', quote: 'Menos ruido. Más vida.' },
 ] as const;
-const OPTIONAL = new Set(['nombre', 'momentos', 'desencadenantes', 'gustos', 'motivo']);
+const PRIVATE_OK = new Set(['momentos', 'desencadenantes']); // admiten "Prefiero no decirlo"
 
 const toggle = <T,>(list: T[], v: T, max = 99) => (list.includes(v) ? list.filter((x) => x !== v) : list.length < max ? [...list, v] : list);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -61,16 +63,32 @@ export default function Onboarding() {
   const cur = step >= 0 && !isPlan ? STEPS[step] : null;
   const plan = useMemo(() => (isPlan ? missionsFor(localDateKey(new Date()), habits, p) : []), [isPlan, habits, p]);
   const finish = () => { dispatch({ type: 'finishOnboarding', habits, profile: p }); router.replace('/'); };
-  const canNext = cur?.k === 'hábitos' ? habits.length > 0 : cur?.k === 'objetivo' ? habits.every((h) => p.goals[h]) : true;
+  const [private_, setPrivate] = useState<Record<string, boolean>>(editing ? { momentos: true, desencadenantes: true } : {});
+  const answered: Record<string, boolean> = {
+    nombre: !!p.name?.trim(),
+    hábitos: habits.length > 0,
+    objetivo: habits.every((h) => p.goals[h]),
+    momentos: p.moments.length > 0 || !!private_.momentos,
+    desencadenantes: p.triggers.length > 0 || !!private_.desencadenantes,
+    gustos: p.likes.length > 0,
+    tiempo: !!p.availability && !!p.intensity && p.social !== undefined,
+    motivo: p.motives.length > 0,
+  };
+  const canNext = cur ? answered[cur.k] : true;
+  const hint = cur?.k === 'nombre' ? 'Escribe tu nombre' : cur?.k === 'objetivo' ? 'Elige una opción por hábito' : 'Elige al menos una opción';
+  const skipPrivate = (k: string) => {
+    setPrivate((x) => ({ ...x, [k]: !x[k] }));
+    if (k === 'momentos') set({ moments: [] }); else set({ triggers: [] });
+  };
 
   if (step === -1) return <Manifesto onNext={next} />;
 
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.top}>
-        <Pressable onPress={back} hitSlop={14} accessibilityRole="button" accessibilityLabel="Atrás"><Text style={s.nav}>←</Text></Pressable>
+        <Tap onPress={back} hitSlop={14} accessibilityRole="button" accessibilityLabel="Atrás"><Text style={s.nav}>←</Text></Tap>
         {cur ? <Text style={s.counter}><Text style={{ color: color.accent }}>{pad(step + 1)}</Text> / {pad(STEPS.length)}</Text> : <View />}
-        {cur && OPTIONAL.has(cur.k) ? <Pressable onPress={next} hitSlop={14}><Text style={s.skip}>Saltar</Text></Pressable> : <View style={{ width: 48 }} />}
+        <View style={{ width: 48 }} />
       </View>
       {cur && (
         <View style={s.track}>
@@ -79,19 +97,20 @@ export default function Onboarding() {
       )}
 
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        <Animated.View key={step} entering={FadeInRight.duration(420).reduceMotion(ReduceMotion.System)}>
+        <Animated.View key={step} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}>
           {cur && (<>
-            <Animated.View entering={enter(0)}><Label>{cur.label}</Label></Animated.View>
-            <Animated.View entering={enter(1)}><Title style={{ marginTop: space(3) }}>{cur.title}</Title></Animated.View>
-            <Animated.View entering={enter(2)}><Quote>{cur.quote}</Quote></Animated.View>
+            <Label>{cur.label}</Label>
+            <Typewriter key={cur.k} text={cur.title} style={s.stepTitle} speed={30} />
+            <Quote>{cur.quote}</Quote>
+            <View style={s.divider} />
           </>)}
 
           {cur?.k === 'nombre' && (
-            <Animated.View entering={enter(3)}>
+            <View>
               <TextInput value={p.name ?? ''} onChangeText={(t) => set({ name: t.slice(0, 30) })} placeholder="Tu nombre o un apodo"
-                placeholderTextColor={color.text2} style={s.input} autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} />
+                placeholderTextColor={color.text2} style={s.input} autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => answered.nombre && next()} />
               <Body dim style={s.note}>Se queda en tu teléfono.</Body>
-            </Animated.View>
+            </View>
           )}
 
           {cur?.k === 'hábitos' && (<>
@@ -102,17 +121,18 @@ export default function Onboarding() {
           </>)}
 
           {cur?.k === 'objetivo' && habits.map((id, i) => (
-            <Animated.View key={id} entering={enter(i + 3)} style={{ marginBottom: space(6) }}>
-              <Text style={s.sub}>{HABITS.find((h) => h.id === id)!.name}</Text>
+            <View key={id} style={s.goalGroup}>
+              <Text style={s.goalHabit}>{HABITS.find((h) => h.id === id)!.name}</Text>
               {(['reducir', 'dejar'] as Goal[]).map((g) => (
                 <Option key={g} label={g === 'reducir' ? 'Reducir' : 'Dejarlo'} hint={g === 'reducir' ? 'Menos veces, a tu ritmo' : 'Cero, empezando hoy'}
                   on={p.goals[id] === g} onPress={() => set({ goals: { ...p.goals, [id]: g } })} />
               ))}
-            </Animated.View>
+            </View>
           ))}
 
-          {cur?.k === 'momentos' && MOMENTS.map((m, i) => <Option key={m} i={i} label={cap(m)} on={p.moments.includes(m)} onPress={() => set({ moments: toggle(p.moments, m) })} />)}
-          {cur?.k === 'desencadenantes' && TRIGGERS.map((t, i) => <Option key={t} i={i} label={cap(t)} on={p.triggers.includes(t)} onPress={() => set({ triggers: toggle(p.triggers, t) })} />)}
+          {cur?.k === 'momentos' && MOMENTS.map((m, i) => <Option key={m} i={i} label={cap(m)} on={p.moments.includes(m)} onPress={() => { setPrivate((x) => ({ ...x, momentos: false })); set({ moments: toggle(p.moments, m) }); }} />)}
+          {cur?.k === 'desencadenantes' && TRIGGERS.map((t, i) => <Option key={t} i={i} label={cap(t)} on={p.triggers.includes(t)} onPress={() => { setPrivate((x) => ({ ...x, desencadenantes: false })); set({ triggers: toggle(p.triggers, t) }); }} />)}
+          {cur && PRIVATE_OK.has(cur.k) && <Option label="Prefiero no decirlo" hint="Las misiones serán más generales" on={!!private_[cur.k]} onPress={() => skipPrivate(cur.k)} />}
           {cur?.k === 'gustos' && LIKES.map((l, i) => <Option key={l.id} i={i} label={l.label} hint={l.hint} on={p.likes.includes(l.id)} onPress={() => set({ likes: toggle(p.likes, l.id) })} />)}
 
           {cur?.k === 'tiempo' && (<>
@@ -128,17 +148,17 @@ export default function Onboarding() {
           {cur?.k === 'motivo' && MOTIVES.map((m, i) => <Option key={m} i={i} label={cap(m)} on={p.motives.includes(m)} onPress={() => set({ motives: toggle(p.motives, m) })} />)}
 
           {isPlan && (<>
-            <Animated.View entering={FadeIn.duration(900)} style={{ alignItems: 'center', marginVertical: space(4) }}><Nucleo stage={1} size={180} /></Animated.View>
-            <Animated.View entering={enter(1)}><Label>Tu punto de partida</Label></Animated.View>
-            <Animated.View entering={enter(2)}><Title size="xl" style={{ marginTop: space(3) }}>{p.name ? `${p.name},\nempieza\nen cero.` : 'Todo\nempieza\nen cero.'}</Title></Animated.View>
-            <Animated.View entering={enter(3)}>
+            <Animated.View entering={FadeIn.duration(900)} style={{ alignItems: 'center', marginVertical: space(4) }}><Nucleo stage={1} size={160} /></Animated.View>
+            <Label>{p.name ? `${p.name}, este es tu punto de partida` : 'Tu punto de partida'}</Label>
+            <Typewriter text="Todo empieza en cero." style={s.oneLine} speed={45} />
+            <View>
               <Body dim style={{ marginTop: space(4) }}>
                 {habits.map((h) => `${p.goals[h] === 'dejar' ? 'Dejar' : 'Reducir'} ${HABITS.find((x) => x.id === h)!.name.toLowerCase()}`).join('\n')}
               </Body>
-            </Animated.View>
-            <Animated.View entering={enter(4)}><Text style={[s.sub, { marginTop: space(10) }]}>Hoy, fuera de la pantalla</Text></Animated.View>
+            </View>
+            <Text style={[s.sub, { marginTop: space(10) }]}>Hoy, fuera de la pantalla</Text>
             {plan.map((m, i) => (
-              <Animated.View key={m.id} entering={enter(i + 5)} style={s.planRow}>
+              <Animated.View key={m.id} entering={FadeIn.duration(400).delay(300 + i * 120)} style={s.planRow}>
                 <Text style={s.planNum}>{pad(i + 1)}</Text>
                 <View style={{ alignSelf: "stretch" }}>
                   <Text style={s.planTitle}>{m.title}</Text>
@@ -153,34 +173,27 @@ export default function Onboarding() {
       <View style={s.footer}>
         {isPlan
           ? <Button label="Empezar" onPress={finish} />
-          : <Button label={cur?.k === 'hábitos' && !habits.length ? 'Elige al menos uno' : 'Continuar'} disabled={!canNext} onPress={next} />}
+          : <Button label={canNext ? 'Continuar' : hint} disabled={!canNext} onPress={next} />}
       </View>
     </SafeAreaView>
   );
 }
 
-// Manifiesto de entrada: frases que aparecen una a una.
+// Entrada: una pregunta y una respuesta, escritas en su sitio.
 function Manifesto({ onNext }: { onNext: () => void }) {
-  const lines = ['Vivimos en automático.', 'Deslizamos, pulsamos, repetimos.', 'Sin decidirlo.', 'fase0 es una pausa para volver a elegir.'];
-  const [ready, setReady] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setReady(true), 2400); return () => clearTimeout(t); }, []);
+  const [stage, setStage] = useState(0); // 0 pregunta, 1 respuesta, 2 listo
   return (
     <SafeAreaView style={s.safe}>
-      <View style={{ flex: 1, padding: space(6) }}>
-        <Animated.View entering={FadeIn.duration(1200)} style={{ position: 'absolute', right: -60, top: 40, opacity: 0.9 }}>
-          <Nucleo stage={3} size={300} />
-        </Animated.View>
-        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: space(10) }}>
-          <Animated.Text entering={FadeIn.duration(600)} style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Animated.Text>
-          {lines.map((l, i) => (
-            <Animated.Text key={l} entering={FadeInDown.duration(700).delay(400 + i * 450).reduceMotion(ReduceMotion.System)}
-              style={[s.manifesto, i === lines.length - 1 && { color: color.accent }]}>{l}</Animated.Text>
-          ))}
-        </View>
-        <Animated.View entering={FadeIn.duration(600).delay(2200)}>
-          <Body dim style={{ fontSize: 13, marginBottom: space(4) }}>Para personas adultas. No es una herramienta médica ni psicológica.</Body>
-          <Button label="Tengo 18 años o más" onPress={onNext} disabled={!ready} />
-        </Animated.View>
+      <View style={{ flex: 1, padding: space(6), justifyContent: 'center' }}>
+        <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
+        <Typewriter text="¿Vives en automático?" style={s.manifesto} delay={500} speed={55} onDone={() => setStage(1)} />
+        {stage >= 1
+          ? <Typewriter text="Empieza de nuevo." style={[s.manifesto, { color: color.accent, marginTop: space(3) }]} delay={500} speed={55} onDone={() => setStage(2)} />
+          : <Text style={[s.manifesto, { color: 'transparent', marginTop: space(3) }]}>Empieza de nuevo.</Text>}
+      </View>
+      <View style={{ padding: space(6), paddingBottom: space(8), opacity: stage === 2 ? 1 : 0 }} pointerEvents={stage === 2 ? 'auto' : 'none'}>
+        <Body dim style={{ fontSize: 13, marginBottom: space(4) }}>Para personas adultas. No es una herramienta médica ni psicológica.</Body>
+        <Button label="Tengo 18 años o más" onPress={onNext} disabled={stage < 2} />
       </View>
     </SafeAreaView>
   );
@@ -195,7 +208,12 @@ const s = StyleSheet.create({
   track: { flexDirection: 'row', gap: 4, paddingHorizontal: space(6) },
   seg: { flex: 1, height: 2, borderRadius: 1, backgroundColor: color.line },
   body: { padding: space(6), paddingTop: space(8), paddingBottom: space(36) },
-  logo: { textAlign: 'center', fontFamily: font.display, fontSize: 30, letterSpacing: -1.5, color: color.text, marginBottom: space(6) },
+  logo: { textAlign: 'center', fontFamily: font.display, fontSize: 44, letterSpacing: -2, color: color.text, marginBottom: space(10) },
+  stepTitle: { textAlign: 'center', fontFamily: font.display, color: color.text, fontSize: 38, lineHeight: 42, letterSpacing: -1.6, marginTop: space(3) },
+  oneLine: { textAlign: 'center', fontFamily: font.display, color: color.text, fontSize: 28, letterSpacing: -1.2, marginTop: space(3) },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginTop: space(2), marginBottom: space(4) },
+  goalGroup: { marginBottom: space(8), paddingTop: space(5), borderTopWidth: 1, borderTopColor: color.line },
+  goalHabit: { textAlign: 'center', fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.accent, marginBottom: space(2) },
   manifesto: { textAlign: 'center', fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -1.2, color: color.text },
   sub: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: color.text2, marginBottom: space(1) },
   note: { fontSize: 14, marginBottom: space(2) },

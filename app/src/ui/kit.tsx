@@ -1,25 +1,31 @@
-import { Pressable, StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { createContext, useContext } from 'react';
+import { StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
+import { Tap } from './motion.tsx';
 import { color, font, space } from './theme.ts';
 
+/** Alineación del texto por pantalla: centrada por defecto; Hoy y Fases van a la izquierda. */
+export const AlignContext = createContext<'center' | 'left'>('center');
+const useAlign = () => ({ textAlign: useContext(AlignContext) } as const);
+
 export function Label({ children, dim }: { children: React.ReactNode; dim?: boolean }) {
-  return <Text style={[s.label, dim && { color: color.text2 }]}>{children}</Text>;
+  return <Text style={[s.label, useAlign(), dim && { color: color.text2 }]}>{children}</Text>;
 }
 
 export function Title({ children, style, size = 'l', ...p }: TextProps & { children: React.ReactNode; size?: 'xl' | 'l' | 'm' }) {
-  return <Text {...p} style={[s.title, s[size], style]}>{children}</Text>;
+  return <Text {...p} style={[s.title, s[size], useAlign(), style]}>{children}</Text>;
 }
 
 export function Body({ children, dim, style, ...p }: TextProps & { children: React.ReactNode; dim?: boolean }) {
-  return <Text {...p} style={[s.body, dim && { color: color.text2 }, style]}>{children}</Text>;
+  return <Text {...p} style={[s.body, useAlign(), dim && { color: color.text2 }, style]}>{children}</Text>;
 }
 
 /** Frase editorial con filete de acento. */
 export function Quote({ children }: { children: React.ReactNode }) {
+  const a = useAlign();
   return (
-    <View style={s.quote}>
+    <View style={[s.quote, a.textAlign === 'left' && { alignItems: 'flex-start' }]}>
       <View style={s.quoteRule} />
-      <Text style={s.quoteText}>{children}</Text>
+      <Text style={[s.quoteText, a]}>{children}</Text>
     </View>
   );
 }
@@ -27,8 +33,8 @@ export function Quote({ children }: { children: React.ReactNode }) {
 export function Big({ value, label, accent }: { value: string | number; label: string; accent?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
-      <Text style={[s.bigValue, accent && { color: color.accent }]} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
-      <Text style={s.bigLabel}>{label}</Text>
+      <Text style={[s.bigValue, useAlign(), accent && { color: color.accent }]} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+      <Text style={[s.bigLabel, useAlign()]}>{label}</Text>
     </View>
   );
 }
@@ -38,15 +44,15 @@ export function Button({ label, onPress, variant = 'primary', disabled, style }:
 }) {
   const primary = variant === 'primary';
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={() => { Haptics.selectionAsync(); onPress(); }}
-      style={({ pressed }) => [s.btn, primary ? s.btnPrimary : s.btnGhost, (pressed || disabled) && { opacity: disabled ? 0.35 : 0.75 }, style]}
+      onPress={onPress}
+      style={[s.btn, primary ? s.btnPrimary : s.btnGhost, disabled && { opacity: 0.35 }, style]}
     >
       <Text style={[s.btnText, { color: primary ? color.onAccent : color.text }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 

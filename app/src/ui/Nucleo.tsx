@@ -2,14 +2,7 @@
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Polygon } from 'react-native-svg';
-import { color } from './theme.ts';
-
-function polygon(sides: number, r: number, rot = 0): string {
-  return Array.from({ length: sides }, (_, i) => {
-    const a = rot + (i * 2 * Math.PI) / sides - Math.PI / 2;
-    return `${100 + r * Math.cos(a)},${100 + r * Math.sin(a)}`;
-  }).join(' ');
-}
+import { nucleoShapes, polygonPoints } from './nucleoShapes.ts';
 
 export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?: number; pulse?: number }) {
   const reduce = useReducedMotion();
@@ -31,25 +24,15 @@ export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?:
   }, [pulse, reduce]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }, { scale: breath.value * kick.value }] }));
 
-  const rings = [
-    stage === 0 && <Circle key="o0" cx={100} cy={100} r={34} stroke={color.text} strokeOpacity={0.18} strokeWidth={1} strokeDasharray="2 5" fill="none" />,
-    stage === 0 && <Circle key="o1" cx={100} cy={66} r={2.5} fill={color.text} fillOpacity={0.5} />,
-    stage >= 1 && <Circle key="r1" cx={100} cy={100} r={34} stroke={color.accent} strokeOpacity={0.9} strokeWidth={1.2} fill="none" />,
-    stage >= 2 && <Polygon key="p3" points={polygon(3, 58)} stroke={color.text} strokeOpacity={0.55} strokeWidth={1} fill="none" />,
-    stage >= 3 && <Polygon key="p4" points={polygon(4, 62, Math.PI / 4)} stroke={color.text} strokeOpacity={0.4} strokeWidth={1} fill="none" />,
-    stage >= 4 && <Polygon key="p6" points={polygon(6, 74)} stroke={color.accent} strokeOpacity={0.5} strokeWidth={1} fill="none" />,
-    stage >= 5 && <Circle key="r2" cx={100} cy={100} r={84} stroke={color.text} strokeOpacity={0.25} strokeWidth={1} strokeDasharray="2 6" fill="none" />,
-    stage >= 6 && <Polygon key="p8" points={polygon(8, 92, Math.PI / 8)} stroke={color.text} strokeOpacity={0.3} strokeWidth={1} fill="none" />,
-    stage >= 7 && <Polygon key="p12" points={polygon(12, 97)} stroke={color.accent} strokeOpacity={0.7} strokeWidth={1.2} fill="none" />,
-  ];
+  const shapes = nucleoShapes(stage).map((sh, i) => sh.kind === 'circle'
+    ? <Circle key={i} cx={sh.cx ?? 100} cy={sh.cy ?? 100} r={sh.r} fill={sh.fill ?? 'none'} fillOpacity={sh.fill ? sh.opacity : undefined}
+        stroke={sh.stroke} strokeOpacity={sh.stroke ? sh.opacity : undefined} strokeWidth={sh.width ?? 1} strokeDasharray={sh.dash} />
+    : <Polygon key={i} points={polygonPoints(sh.sides, sh.r, sh.rot)} stroke={sh.stroke} strokeOpacity={sh.opacity} strokeWidth={sh.width ?? 1} fill="none" />);
 
   return (
     <Animated.View style={[{ width: size, height: size }, style]} accessibilityLabel={`NÚCLEO, estado ${stage + 1} de 8`}>
       <Svg width={size} height={size} viewBox="0 0 200 200">
-        <G>
-          {rings}
-          <Circle cx={100} cy={100} r={stage === 0 ? 6 : 10} fill={color.accent} />
-        </G>
+        <G>{shapes}</G>
       </Svg>
     </Animated.View>
   );

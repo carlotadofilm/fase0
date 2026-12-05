@@ -1,12 +1,12 @@
 // Protocolo "Tengo un impulso": interrumpir, elegir alternativa, valorar. Sin XP. Siempre gratis.
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HABITS } from '../content/habits.ts';
 import { useStore } from '../state/store.tsx';
 import { Body, Button, Label, Title } from '../ui/kit.tsx';
-import { Breath } from '../ui/motion.tsx';
+import { Breath, Tap } from '../ui/motion.tsx';
 import { color, font, space } from '../ui/theme.ts';
 
 const PAUSE = 60;
@@ -28,9 +28,9 @@ export default function Impulso() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
       <View style={{ flex: 1, padding: space(6) }}>
-        <Pressable onPress={() => router.back()} style={{ alignSelf: 'flex-end', padding: space(2) }}>
+        <Tap onPress={() => router.back()} style={{ alignSelf: 'flex-end', padding: space(2) }}>
           <Text style={{ color: color.text2, fontFamily: font.body }}>Cerrar</Text>
-        </Pressable>
+        </Tap>
 
         {step === 'habit' && (
           <View style={{ gap: space(3) }}>
@@ -51,9 +51,9 @@ export default function Impulso() {
               <Text style={s.count} accessibilityLiveRegion="polite">{left}</Text>
             </View>
             <Body dim style={{ textAlign: 'center' }}>Respira con el círculo: entra cuando crece,{'\n'}sale cuando se encoge.</Body>
-            <Pressable onPress={() => setStep('choose')} style={{ marginTop: space(8) }}>
+            <Tap onPress={() => setStep('choose')} style={{ marginTop: space(8) }}>
               <Text style={{ color: color.text2, textDecorationLine: 'underline', fontFamily: font.body }}>Saltar pausa</Text>
-            </Pressable>
+            </Tap>
           </View>
         )}
 
@@ -73,9 +73,9 @@ export default function Impulso() {
             <Title>¿Te ha servido?</Title>
             <View style={{ flexDirection: 'row', gap: space(2) }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable key={n} accessibilityLabel={`${n} de 5`} onPress={() => { dispatch({ type: 'urge', habitId, helped: n }); setStep('end'); }} style={s.rate}>
+                <Tap key={n} accessibilityLabel={`${n} de 5`} onPress={() => { dispatch({ type: 'urge', habitId, helped: n }); setStep('end'); }} style={s.rate}>
                   <Text style={{ color: color.text, fontFamily: font.display, fontSize: 20 }}>{n}</Text>
-                </Pressable>
+                </Tap>
               ))}
             </View>
             <Body dim style={{ fontSize: 13 }}>Esto no da XP. Sirve para saber qué te funciona.</Body>

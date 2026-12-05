@@ -127,7 +127,7 @@ export default function Progreso() {
           <View key={d} style={s.entry}>
             <Text style={s.entryDate}>{new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
             <View style={{ alignSelf: 'stretch' }}>
-              <Text style={s.entryMood}>{MOODS[e.mood - 1]}</Text>
+              <Text style={s.entryMood}>{MOODS[e.mood - 1] ?? 'Sin valorar'}</Text>
               {e.note ? <Body dim style={{ fontSize: 14 }} numberOfLines={3}>{e.note}</Body> : null}
             </View>
           </View>

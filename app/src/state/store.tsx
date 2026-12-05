@@ -22,6 +22,7 @@ type State = {
   counts: Record<string, Record<string, number>>; // hábito -> fecha -> veces
   journal: Record<string, { mood: number; note: string }>; // fecha -> entrada
   milestoneSeen: number;
+  phraseSeen: string; // último día en que se vio la frase de la mañana
 };
 
 type Action =
@@ -34,11 +35,12 @@ type Action =
   | { type: 'count'; habitId: string; day: string; n: number }
   | { type: 'journal'; day: string; mood: number; note: string }
   | { type: 'seeMilestone'; n: number }
+  | { type: 'seePhrase'; day: string }
   | { type: 'planMission'; id: string; day: string; anchor: Anchor | null }
   | { type: 'setReminders'; patch: Partial<ReminderSettings> }
   | { type: 'reset' };
 
-const initial: State = { onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0 };
+const initial: State = { onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '' };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -59,6 +61,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, counts: { ...s.counts, [a.habitId]: { ...s.counts[a.habitId], [a.day]: Math.max(1, Math.min(20, a.n)) } } };
     case 'journal':
       return { ...s, journal: { ...s.journal, [a.day]: { mood: a.mood, note: a.note.slice(0, 1000) } } };
+    case 'seePhrase':
+      return { ...s, phraseSeen: a.day };
     case 'seeMilestone':
       return { ...s, milestoneSeen: Math.max(s.milestoneSeen, a.n) };
     case 'completeMission': {

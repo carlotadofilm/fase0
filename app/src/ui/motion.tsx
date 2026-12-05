@@ -1,6 +1,6 @@
 // Movimiento ligero y con propósito. Respeta "Reducir movimiento" del sistema.
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing, FadeIn, FadeInDown, FadeOutUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue,
   withRepeat, withSequence, withSpring, withTiming,
@@ -35,7 +35,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
         accessibilityState={{ checked: on }}
         onPress={() => {
           Haptics.selectionAsync();
-          sc.value = withSequence(withTiming(0.94, { duration: 80 }), withSpring(1, { damping: 8 }));
+          sc.value = withSequence(withTiming(0.97, { duration: 80 }), withTiming(1, { duration: 160 }));
           onPress();
         }}
         style={[s.chip, on && { borderColor: color.accent, backgroundColor: 'rgba(209,250,101,0.08)' }]}
@@ -81,13 +81,13 @@ export function Option({ label, hint, on, onPress, i = 0 }: { label: string; hin
   const sc = useSharedValue(1);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
-    <Animated.View entering={enter(i * 0.6)} style={st}>
+    <Animated.View entering={fade(i * 0.4)} style={st}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: on }}
         onPress={() => {
           Haptics.selectionAsync();
-          sc.value = withSequence(withTiming(0.97, { duration: 70 }), withSpring(1, { damping: 9 }));
+          sc.value = withSequence(withTiming(0.985, { duration: 80 }), withTiming(1, { duration: 160 }));
           onPress();
         }}
         style={[o.row, on && o.rowOn]}
@@ -112,3 +112,37 @@ const o = StyleSheet.create({
   markOn: { borderColor: color.accent },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.accent },
 });
+
+/** Pulsable con un rebote corto y sutil y una vibración ligera. Úsalo para cualquier botón. */
+export function Tap({ style, onPress, onPressIn, onPressOut, haptic = true, children, ...p }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; haptic?: boolean }) {
+  const reduce = useReducedMotion();
+  const sc = useSharedValue(1);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  return (
+    <Animated.View style={[st, flatOuter(style)]}>
+      <Pressable
+        {...p}
+        onPressIn={(e) => { if (!reduce) sc.value = withTiming(0.96, { duration: 90 }); onPressIn?.(e); }}
+        onPressOut={(e) => { sc.value = withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) }); onPressOut?.(e); }}
+        onPress={(e) => { if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onPress?.(e); }}
+        style={innerStyle(style)}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+// El contenedor animado recibe solo lo que afecta al lugar que ocupa; el resto va al pulsable.
+const OUTER = ['flex', 'alignSelf', 'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical', 'width', 'position', 'top', 'left', 'right', 'bottom'];
+function flatOuter(style: StyleProp<ViewStyle>) {
+  const f = (StyleSheet.flatten(style) ?? {}) as Record<string, unknown>;
+  const o: Record<string, unknown> = {};
+  for (const k of OUTER) if (k in f) o[k] = f[k];
+  return o as ViewStyle;
+}
+function innerStyle(style: StyleProp<ViewStyle>) {
+  const f = { ...((StyleSheet.flatten(style) ?? {}) as Record<string, unknown>) };
+  for (const k of OUTER) delete f[k];
+  if ('width' in (StyleSheet.flatten(style) ?? {}) || 'flex' in (StyleSheet.flatten(style) ?? {})) f.flexGrow = 1;
+  return f as ViewStyle;
+}
