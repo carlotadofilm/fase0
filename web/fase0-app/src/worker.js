@@ -104,7 +104,7 @@ async function join(req, env, ctx) {
           subject: `Nueva inscripción en el Club (${results[0].n} en total)`,
           text: `${name} se ha apuntado a la lista del Club.\n\nTotal: ${results[0].n}.\nDetalles en el panel: https://fase0.app/admin\n`,
         });
-      } catch (e) { console.error('notify', e); }
+      } catch (e) { console.error('notify failed: ' + (e && (e.code || '') + ' ' + (e && e.message))); }
     })());
   }
   return json({ ok: true });
