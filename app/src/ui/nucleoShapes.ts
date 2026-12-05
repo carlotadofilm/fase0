@@ -1,48 +1,62 @@
-// Geometría del NÚCLEO, sin dependencias de React Native: la usan la app y la web (tools/nucleo-svg.ts).
-// Regla de diseño: triángulos anidados que apuntan TODOS hacia arriba (nunca uno invertido ni girado 60°),
-// así no se forma ninguna estrella ni símbolo religioso o político (p. ej. estrella de seis puntas).
+// Geometría del NÚCLEO (versión 1 de la web), sin dependencias de React Native: la usan la app y la web
+// (tools/nucleo-svg.ts genera los SVG). Lienzo 200×200 con centro en (100,100).
+// Regla: ningún triángulo invertido. Todos apuntan hacia arriba, también en Equilibrio, para que ni un estado
+// ni la transición entre dos estados formen una estrella de seis puntas (decisión de Carlota, 05/12).
 
 export const ACCENT = '#D1FA65';
 export const INK = '#F5F5F0';
+const T2 = '#939B95';
+const LN = '#2A2F2B';
 
 export type Shape =
-  | { kind: 'circle'; r: number; cx?: number; cy?: number; stroke?: string; fill?: string; opacity: number; width?: number; dash?: string }
-  | { kind: 'polygon'; sides: number; r: number; rot: number; stroke: string; opacity: number; width?: number; dash?: string; fill?: string; fillOpacity?: number };
+  | { kind: 'circle'; cx: number; cy: number; r: number; fill?: string; fillOpacity?: number; stroke?: string; width?: number; dash?: string }
+  | { kind: 'polygon'; points: string; stroke: string; width: number; fill?: string; fillOpacity?: number }
+  | { kind: 'line'; x2: number; y2: number; stroke: string; width: number };
 
-export function polygonPoints(sides: number, r: number, rot = 0): string {
-  return Array.from({ length: sides }, (_, i) => {
-    const a = rot + (i * 2 * Math.PI) / sides - Math.PI / 2;
-    return `${(100 + r * Math.cos(a)).toFixed(2)},${(100 + r * Math.sin(a)).toFixed(2)}`;
-  }).join(' ');
-}
+type Pt = [number, number];
+const K = 0.5; // la versión 1 se dibujó en un lienzo de 400: se escala a 200
+const W = 0.55; // grosor de trazo relativo
+const X = (v: number) => 100 + v * K;
+const poly = (n: number, r: number, rot = 0): Pt[] =>
+  Array.from({ length: n }, (_, i) => { const a = rot + (i * 2 * Math.PI) / n - Math.PI / 2; return [r * Math.cos(a), r * Math.sin(a)]; });
+const P = (pts: Pt[]) => pts.map(([x, y]) => `${X(x).toFixed(2)},${X(y).toFixed(2)}`).join(' ');
 
-/** Capas del estado `stage` (0–7), de dentro a fuera, en un lienzo de 200×200. */
+/** Capas del estado `stage` (0–7). */
 export function nucleoShapes(stage: number): Shape[] {
   const out: Shape[] = [];
-  const tri = (r: number, stroke: string, opacity: number, extra: Partial<Extract<Shape, { kind: 'polygon' }>> = {}) =>
-    out.push({ kind: 'polygon', sides: 3, r, rot: 0, stroke, opacity, ...extra });
-  // Puntos sobre los vértices y puntos medios de un triángulo de radio r. Todos comparten centro: así gira sobre sí mismo.
-  const dots = (r: number) => {
-    const v = [0, 1, 2].map((i) => { const a = (i * 2 * Math.PI) / 3 - Math.PI / 2; return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]; });
-    const pts = [...v, ...v.map((p, i) => [(p[0] + v[(i + 1) % 3][0]) / 2, (p[1] + v[(i + 1) % 3][1]) / 2])];
-    for (const [cx, cy] of pts) out.push({ kind: 'circle', r: 2.4, cx, cy, fill: ACCENT, opacity: 0.85 });
-  };
-  if (stage === 0) tri(30, INK, 0.25, { dash: '3 5' });
-  if (stage >= 1) tri(30, ACCENT, 0.95, { width: 1.4, fill: stage >= 7 ? ACCENT : undefined, fillOpacity: 0.12 });
-  if (stage >= 2) tri(44, INK, 0.5);
-  if (stage >= 3) tri(57, ACCENT, 0.5);
-  if (stage >= 4) tri(69, INK, 0.25, { dash: '2 6' });
-  if (stage >= 5) tri(81, INK, 0.3);
-  if (stage >= 6) dots(81);
-  if (stage >= 7) tri(96, ACCENT, 0.6, { width: 1.2 });
-  out.push({ kind: 'circle', r: stage === 0 ? 5 : 8, fill: ACCENT, opacity: 1 });
+  const ring = (r: number, c: string, w: number, dash?: string) => out.push({ kind: 'circle', cx: 100, cy: 100, r: r * K, stroke: c, width: w * W, dash });
+  const pg = (pts: Pt[], c: string, w: number, fill?: string, fo?: number) => out.push({ kind: 'polygon', points: P(pts), stroke: c, width: w * W, fill, fillOpacity: fo });
+  const spokes = (pts: Pt[], c: string, w: number) => pts.forEach(([x, y]) => out.push({ kind: 'line', x2: X(x), y2: X(y), stroke: c, width: w * W }));
+  const dots = (pts: Pt[], r: number, c: string) => pts.forEach(([x, y]) => out.push({ kind: 'circle', cx: X(x), cy: X(y), r: r * K, fill: c }));
+  const core = (r: number) => out.push({ kind: 'circle', cx: 100, cy: 100, r: r * K, fill: ACCENT });
+
+  switch (stage) {
+    case 0: ring(150, LN, 1.5, '2 8'); core(14); break;
+    case 1: { const t = poly(3, 110); ring(150, LN, 1.5); ring(110, T2, 1.5); spokes(t, T2, 1); dots(t, 7, INK); core(14); break; }
+    case 2: { const t = poly(3, 110); ring(150, LN, 1.5); pg(t, T2, 1.5); ring(60, LN, 1.5); spokes(t, LN, 1); dots(t, 7, INK); core(15); break; }
+    case 3: { const q = poly(4, 130), d = poly(4, 130, Math.PI / 4); ring(150, LN, 1.5); pg(q, T2, 1.5); pg(d, LN, 1.5); spokes(q, LN, 1); dots(q, 6, INK); dots(d, 4, T2); core(15); break; }
+    // Equilibrio: en la versión 1 el triángulo iba invertido; ahora apunta hacia arriba.
+    case 4: { const h = poly(6, 140), t = poly(3, 80); ring(150, LN, 1.5); pg(h, T2, 1.5); pg(t, ACCENT, 2); spokes(h, LN, 1); dots(h, 6, INK); dots(t, 5, ACCENT); core(16); break; }
+    case 5: { const h = poly(6, 130), h2 = poly(6, 130, Math.PI / 6), t = poly(3, 72); ring(160, LN, 1.5); pg(h, T2, 1.5); pg(h2, T2, 1.5); pg(t, ACCENT, 2, ACCENT, 0.12); spokes(h, LN, 1); dots(h, 6, INK); dots(t, 6, ACCENT); core(17); break; }
+    case 6: { const o = poly(12, 160), h = poly(6, 120), h2 = poly(6, 120, Math.PI / 6), t = poly(3, 70); pg(o, LN, 1.5); pg(h, T2, 1.5); pg(h2, T2, 1.5); pg(t, ACCENT, 2, ACCENT, 0.12); spokes(o, LN, 1); dots(o, 4, T2); dots(h, 6, INK); dots(t, 6, ACCENT); core(18); break; }
+    default: {
+      const o = poly(12, 160), r24 = poly(24, 185), h = poly(6, 120), h2 = poly(6, 120, Math.PI / 6), c = poly(12, 70);
+      dots(r24, 2.5, T2); pg(o, T2, 1.5); pg(h, T2, 1.5); pg(h2, T2, 1.5);
+      out.push({ kind: 'circle', cx: 100, cy: 100, r: 70 * K, fill: ACCENT, fillOpacity: 0.14, stroke: ACCENT, width: 2 * W });
+      dots(c, 3, ACCENT); spokes(o, LN, 1); dots(o, 4, INK); dots(h, 6, INK); core(20);
+    }
+  }
   return out;
 }
 
 /** SVG independiente (para la web o exportar). */
 export function nucleoSvg(stage: number, size = 200): string {
-  const body = nucleoShapes(stage).map((s) => s.kind === 'circle'
-    ? `<circle cx="${(s.cx ?? 100).toFixed(2)}" cy="${(s.cy ?? 100).toFixed(2)}" r="${s.r}" fill="${s.fill ?? 'none'}"${s.fill ? ` fill-opacity="${s.opacity}"` : ''}${s.stroke ? ` stroke="${s.stroke}" stroke-opacity="${s.opacity}" stroke-width="${s.width ?? 1}"` : ''}${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`
-    : `<polygon points="${polygonPoints(s.sides, s.r, s.rot)}" fill="${s.fill ?? 'none'}"${s.fill ? ` fill-opacity="${s.fillOpacity ?? 0.1}"` : ''} stroke="${s.stroke}" stroke-opacity="${s.opacity}" stroke-width="${s.width ?? 1}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"/>`).join('');
+  const body = nucleoShapes(stage).map((s) => {
+    if (s.kind === 'line') return `<line x1="100" y1="100" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${s.stroke}" stroke-width="${s.width}"/>`;
+    const fill = `fill="${s.fill ?? 'none'}"${s.fill && s.fillOpacity !== undefined ? ` fill-opacity="${s.fillOpacity}"` : ''}`;
+    const stroke = s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.width}"` : '';
+    if (s.kind === 'polygon') return `<polygon points="${s.points}" ${fill}${stroke} stroke-linejoin="round"/>`;
+    return `<circle cx="${s.cx.toFixed(2)}" cy="${s.cy.toFixed(2)}" r="${s.r}" ${fill}${stroke}${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 200 200">${body}</svg>`;
 }

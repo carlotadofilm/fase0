@@ -1,8 +1,8 @@
 // NÚCLEO: geometría abstracta que gana complejidad con cada estado (0–7).
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G, Polygon } from 'react-native-svg';
-import { nucleoShapes, polygonPoints } from './nucleoShapes.ts';
+import Svg, { Circle, G, Line, Polygon } from 'react-native-svg';
+import { nucleoShapes } from './nucleoShapes.ts';
 
 export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?: number; pulse?: number }) {
   const reduce = useReducedMotion();
@@ -24,11 +24,11 @@ export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?:
   }, [pulse, reduce]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }, { scale: breath.value * kick.value }] }));
 
-  const shapes = nucleoShapes(stage).map((sh, i) => sh.kind === 'circle'
-    ? <Circle key={i} cx={sh.cx ?? 100} cy={sh.cy ?? 100} r={sh.r} fill={sh.fill ?? 'none'} fillOpacity={sh.fill ? sh.opacity : undefined}
-        stroke={sh.stroke} strokeOpacity={sh.stroke ? sh.opacity : undefined} strokeWidth={sh.width ?? 1} strokeDasharray={sh.dash} />
-    : <Polygon key={i} points={polygonPoints(sh.sides, sh.r, sh.rot)} stroke={sh.stroke} strokeOpacity={sh.opacity} strokeWidth={sh.width ?? 1}
-        strokeDasharray={sh.dash} strokeLinejoin="round" fill={sh.fill ?? 'none'} fillOpacity={sh.fill ? sh.fillOpacity ?? 0.1 : undefined} />);
+  const shapes = nucleoShapes(stage).map((sh, i) => {
+    if (sh.kind === 'line') return <Line key={i} x1={100} y1={100} x2={sh.x2} y2={sh.y2} stroke={sh.stroke} strokeWidth={sh.width} />;
+    if (sh.kind === 'polygon') return <Polygon key={i} points={sh.points} stroke={sh.stroke} strokeWidth={sh.width} strokeLinejoin="round" fill={sh.fill ?? 'none'} fillOpacity={sh.fillOpacity} />;
+    return <Circle key={i} cx={sh.cx} cy={sh.cy} r={sh.r} fill={sh.fill ?? 'none'} fillOpacity={sh.fillOpacity} stroke={sh.stroke} strokeWidth={sh.width} strokeDasharray={sh.dash} />;
+  });
 
   return (
     <Animated.View style={[{ width: size, height: size }, style]} accessibilityLabel={`NÚCLEO, estado ${stage + 1} de 8`}>
