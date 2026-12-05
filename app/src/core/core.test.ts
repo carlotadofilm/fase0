@@ -91,3 +91,34 @@ test('perfil: si el filtro deja muy pocas, se relaja en vez de dejar el día vac
   assert.ok(ranked.length >= 3);
   assert.equal(pickDailyMissions('2026-12-05', 'x', POOL, { weights: new Map(ranked.map((x) => [x.mission.id, x.score])) }).length, 3);
 });
+
+import { DEFAULT_REMINDERS, planReminders } from './reminders.ts';
+
+const ON = { ...DEFAULT_REMINDERS, enabled: true };
+const TITLES = { a: 'Llama a alguien', b: 'Lee en papel', c: 'Camina', d: 'Escribe' };
+
+test('avisos: apagados por defecto (opt-in)', () => {
+  assert.deepEqual(planReminders('2026-12-05', { a: 'después de comer' }, TITLES, [], false, DEFAULT_REMINDERS), []);
+});
+
+test('avisos: máximo 3 al día, el registro siempre tiene sitio', () => {
+  const r = planReminders('2026-12-05', { a: 'al despertar', b: 'después de comer', c: 'al llegar a casa', d: 'después de cenar' }, TITLES, [], false, ON);
+  assert.equal(r.length, 3);
+  assert.ok(r.some((x) => x.kind === 'registro'));
+});
+
+test('avisos: no avisa de misiones hechas, ni del registro hecho, ni en el pasado', () => {
+  const r = planReminders('2026-12-05', { a: 'al despertar', b: 'al llegar a casa' }, TITLES, ['b'], true, ON, '10:00');
+  assert.deepEqual(r, []);
+});
+
+test('avisos: respeta horas de silencio', () => {
+  const r = planReminders('2026-12-05', { a: 'después de cenar' }, TITLES, [], true, { ...ON, quietFrom: '21:00', quietTo: '09:00' });
+  assert.deepEqual(r, []);
+});
+
+test('avisos: textos discretos, nunca nombran el hábito', () => {
+  const r = planReminders('2026-12-05', { a: 'después de comer' }, TITLES, [], false, ON);
+  for (const x of r) assert.ok(!/porno|mastur/i.test(x.title + x.body));
+  assert.deepEqual(planReminders('2026-12-05', { a: 'después de comer' }, TITLES, [], false, ON), r); // determinista
+});

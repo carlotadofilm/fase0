@@ -5,10 +5,13 @@ import { localDateKey } from '../core/dates.ts';
 import type { HabitLog, DayValue } from '../core/streaks.ts';
 import type { XpEvent } from '../core/progress.ts';
 import { EMPTY_PROFILE, type Profile } from '../core/profile.ts';
+import { DEFAULT_REMINDERS, type Anchor, type ReminderSettings } from '../core/reminders.ts';
 
 type State = {
   onboarded: boolean;
   profile: Profile;
+  reminders: ReminderSettings;
+  plans: Record<string, Record<string, Anchor>>; // fecha -> misión -> momento
   activeHabits: string[];
   habitStart: Record<string, string>;
   logs: Record<string, HabitLog>;
@@ -25,9 +28,11 @@ type Action =
   | { type: 'swapMission'; id: string; day: string }
   | { type: 'urge'; habitId: string; helped?: number }
   | { type: 'editProfile' }
+  | { type: 'planMission'; id: string; day: string; anchor: Anchor | null }
+  | { type: 'setReminders'; patch: Partial<ReminderSettings> }
   | { type: 'reset' };
 
-const initial: State = { onboarded: false, profile: EMPTY_PROFILE, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [] };
+const initial: State = { onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [] };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -49,6 +54,13 @@ function reducer(s: State, a: Action): State {
       return { ...s, swapped: { ...s.swapped, [a.day]: [...(s.swapped[a.day] ?? []), a.id] } };
     case 'urge':
       return { ...s, urges: [...s.urges, { at: new Date().toISOString(), habitId: a.habitId, helped: a.helped }] };
+    case 'planMission': {
+      const day = { ...(s.plans[a.day] ?? {}) };
+      if (a.anchor) day[a.id] = a.anchor; else delete day[a.id];
+      return { ...s, plans: { ...s.plans, [a.day]: day } };
+    }
+    case 'setReminders':
+      return { ...s, reminders: { ...s.reminders, ...a.patch } };
     case 'reset':
       return initial;
   }

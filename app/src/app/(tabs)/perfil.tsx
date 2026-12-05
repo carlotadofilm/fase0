@@ -35,6 +35,25 @@ export default function Perfil() {
           onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
 
         <Rule />
+        <Label>Avisos</Label>
+        <Body dim style={{ marginTop: space(2) }}>
+          {state.reminders.enabled
+            ? `Activados. Máximo ${state.reminders.maxPerDay} al día, en silencio de ${state.reminders.quietFrom} a ${state.reminders.quietTo}. Nunca nombran tus hábitos.`
+            : 'Desactivados. Puedes activarlos desde Hoy.'}
+        </Body>
+        {state.reminders.enabled && (
+          <View style={{ flexDirection: 'row', gap: space(2), marginTop: space(3) }}>
+            {[1, 2, 3].map((n) => (
+              <Button key={n} variant={state.reminders.maxPerDay === n ? 'primary' : 'ghost'} label={`${n} al día`} style={{ flex: 1 }}
+                onPress={() => dispatch({ type: 'setReminders', patch: { maxPerDay: n } })} />
+            ))}
+          </View>
+        )}
+        {state.reminders.enabled && (
+          <Button variant="ghost" label="Desactivar avisos" style={{ marginTop: space(2) }} onPress={() => dispatch({ type: 'setReminders', patch: { enabled: false } })} />
+        )}
+
+        <Rule />
         <Label>Club · en preparación</Label>
         <Body dim style={{ marginTop: space(2) }}>
           Personas que usan fase0 y quedan, conversan y se proponen objetivos juntas. Llegará después de la app.
