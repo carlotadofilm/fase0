@@ -99,7 +99,7 @@ async function join(req, env, ctx) {
       try {
         const { results } = await env.DB.prepare('SELECT COUNT(*) AS n FROM signups').all();
         await env.EMAIL.send({
-          to: env.NOTIFY_TO,
+          to: String(env.NOTIFY_TO).trim().toLowerCase(),
           from: { email: env.NOTIFY_FROM, name: 'fase0' },
           subject: `Nueva inscripción en el Club (${results[0].n} en total)`,
           text: `${name} se ha apuntado a la lista del Club.\n\nTotal: ${results[0].n}.\nDetalles en el panel: https://fase0.app/admin\n`,
