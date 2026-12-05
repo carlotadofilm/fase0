@@ -5,6 +5,7 @@ _Última actualización: 2026-12-05_
 **0 · Planificación** (en curso). Pendiente de aprobación de Carlota para pasar a Fase 1 (Design System).
 
 ## Hecho
+- App v0.2 (05/12): onboarding de 9 pasos con perfil (core/profile.ts adapta misiones), editar perfil, animaciones con Reanimated respetando Reducir movimiento. 10 tests en verde. Vista previa web privada: https://claude.ai/artifact/5K2ZwurwXUofGdfcjwqyBA (la forma en que Carlota prueba en el móvil).
 - App prototipo v0.1 en `app/` del repo carlotadofilm/fase0 (Expo SDK 58): onboarding con hábitos, Hoy (NÚCLEO, 3 misiones, registro), Tengo un impulso, Fases, Progreso, Perfil con Club en preparación. Estado solo en memoria. Motor `src/core` con 6 tests (pasan en local y en GitHub Actions).
 - Publicación de pruebas: workflow `.github/workflows/app-preview.yml` publica con EAS Update para Expo Go en cada push a main. Falta el secreto EXPO_TOKEN (Carlota).
 - Dominios pagados: 21,89 $. Público fijado: hombres 18–35, España. Sin Mac: Expo + EAS Build.
