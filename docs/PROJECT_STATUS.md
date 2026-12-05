@@ -5,6 +5,8 @@ _Última actualización: 2026-12-05_
 **0 · Planificación** (en curso). Pendiente de aprobación de Carlota para pasar a Fase 1 (Design System).
 
 ## Hecho
+- App prototipo v0.1 en `app/` del repo carlotadofilm/fase0 (Expo SDK 58): onboarding con hábitos, Hoy (NÚCLEO, 3 misiones, registro), Tengo un impulso, Fases, Progreso, Perfil con Club en preparación. Estado solo en memoria. Motor `src/core` con 6 tests (pasan en local y en GitHub Actions).
+- Publicación de pruebas: workflow `.github/workflows/app-preview.yml` publica con EAS Update para Expo Go en cada push a main. Falta el secreto EXPO_TOKEN (Carlota).
 - Dominios pagados: 21,89 $. Público fijado: hombres 18–35, España. Sin Mac: Expo + EAS Build.
 - Plan técnico del MVP: `docs/MVP_PLAN.md` (v0, pendiente de aprobación).
 - Documentación base creada en `docs/`: PROJECT_STATUS, DECISIONS, ARCHITECTURE, DESIGN_SYSTEM, ROADMAP, BUDGET, BACKLOG.
@@ -12,7 +14,7 @@ _Última actualización: 2026-12-05_
 - Documentos previos de referencia: `CLAUDE_FASE0.md` (→ CLAUDE.md), `PRODUCT_SPEC_FASE0.md` (→ PRODUCT_SPEC.md), `FASE0_Master_Board.html`.
 
 ## Bloqueos / decisiones pendientes de Carlota
-1. Repositorio: crear `fase0` privado en GitHub (cuenta carlotadofilm ya existe). Claude no puede crearlo desde aquí; Carlota lo crea y Claude lo conecta.
+1. Expo: Carlota crea cuenta gratuita en expo.dev, token de acceso y secreto EXPO_TOKEN en el repo; instala Expo Go en el iPhone.
 2. Hosting web (propuesta: Cloudflare Pages, gratis). Registrador de los dominios y DNS.
 3. Alcance decidido: catálogo de ≥10 hábitos + propio, varios a la vez (ver MVP_PLAN §0). Pendiente: aprobar la lista, el máximo de 3 simultáneos y Free = 1 hábito / PRO = 3.
 4. Apple Developer: no se paga hasta validar. Cuando toque: individual (nombre real visible como vendedor) u organización (empresa + D-U-N-S).
