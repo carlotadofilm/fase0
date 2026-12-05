@@ -16,3 +16,4 @@ export const font = {
 };
 
 export const space = (n: number) => n * 4;
+export const TAB_SPACE = 128; // espacio libre bajo la barra de pestañas flotante

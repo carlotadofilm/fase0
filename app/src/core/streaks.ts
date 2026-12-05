@@ -27,3 +27,21 @@ export function unknownDays(log: HabitLog, today: string, start: string): number
   for (let day = start; day <= today; day = addDays(day, 1)) if (!(day in log)) n++;
   return n;
 }
+
+/** Día cumplido para el conjunto: todos los hábitos registrados y ninguno con tropiezo. */
+export function dayFulfilled(logs: Record<string, HabitLog>, habits: string[], day: string): boolean | null {
+  if (!habits.length) return null;
+  const vals = habits.map((h) => logs[h]?.[day]);
+  if (vals.some((v) => v === 'yes')) return false;
+  if (vals.some((v) => v === undefined)) return null;
+  return true;
+}
+
+/** Días cumplidos acumulados (nunca bajan). */
+export function fulfilledDays(logs: Record<string, HabitLog>, habits: string[]): number {
+  const days = new Set<string>();
+  for (const h of habits) for (const d of Object.keys(logs[h] ?? {})) days.add(d);
+  let n = 0;
+  for (const d of days) if (dayFulfilled(logs, habits, d) === true) n++;
+  return n;
+}

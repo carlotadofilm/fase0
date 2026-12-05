@@ -122,3 +122,35 @@ test('avisos: textos discretos, nunca nombran el hábito', () => {
   for (const x of r) assert.ok(!/porno|mastur/i.test(x.title + x.body));
   assert.deepEqual(planReminders('2026-12-05', { a: 'después de comer' }, TITLES, [], false, ON), r); // determinista
 });
+
+import { crossedMilestone, milestones, nextMilestone, previousMilestone, stageIndex } from './milestones.ts';
+
+test('hitos: sin final, cada 100 días tras el año', () => {
+  assert.deepEqual(milestones(30), [1, 3, 7, 14, 21, 30]);
+  assert.equal(nextMilestone(0), 1);
+  assert.equal(nextMilestone(7), 14);
+  assert.equal(nextMilestone(365), 400);
+  assert.equal(nextMilestone(1234), 1300);
+  assert.equal(previousMilestone(10), 7);
+});
+
+test('hitos: detecta el hito cruzado una sola vez', () => {
+  assert.equal(crossedMilestone(6, 7), 7);
+  assert.equal(crossedMilestone(7, 8), null);
+  assert.equal(crossedMilestone(8, 8), null);
+});
+
+test('etapas: abiertas, la última no termina', () => {
+  assert.equal(stageIndex(0), 0);
+  assert.equal(stageIndex(30), 2);
+  assert.equal(stageIndex(5000), 5);
+});
+
+import { dayFulfilled, fulfilledDays } from './streaks.ts';
+
+test('días cumplidos: todos en no; un tropiezo no resta los anteriores', () => {
+  const logs = { a: { d1: 'no', d2: 'yes', d3: 'no' }, b: { d1: 'no', d2: 'no', d3: 'no' } } as const;
+  assert.equal(dayFulfilled({ ...logs }, ['a', 'b'], 'd2'), false);
+  assert.equal(dayFulfilled({ ...logs }, ['a', 'b'], 'd4'), null);
+  assert.equal(fulfilledDays({ ...logs }, ['a', 'b']), 2);
+});

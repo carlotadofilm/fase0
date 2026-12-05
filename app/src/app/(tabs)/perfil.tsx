@@ -1,38 +1,89 @@
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import { milestones } from '../../core/milestones.ts';
+import { NUCLEO_STATES, levelForXp, nucleoStateIndex, totalXp } from '../../core/progress.ts';
+import { fulfilledDays } from '../../core/streaks.ts';
 import { HABITS } from '../../content/habits.ts';
 import { useStore } from '../../state/store.tsx';
-import { Body, Button, Label, Rule, Title } from '../../ui/kit.tsx';
-import { color, font, space } from '../../ui/theme.ts';
+import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
+import { enter } from '../../ui/motion.tsx';
+import { Nucleo } from '../../ui/Nucleo.tsx';
+import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+
+const LIKE_LABEL: Record<string, string> = {
+  movimiento: 'Moverme', concentración: 'Leer y aprender', creación: 'Crear', conexión: 'Estar con gente',
+  descanso: 'Descansar', reflexión: 'Pensar y escribir', entorno: 'Ordenar mi espacio', hábitos: 'Pequeñas rutinas',
+};
 
 export default function Perfil() {
   const { state, dispatch } = useStore();
+  const p = state.profile;
+  const xp = totalXp(state.xp);
+  const stage = nucleoStateIndex(xp);
+  const days = fulfilledDays(state.logs, state.activeHabits);
+  const missions = Object.values(state.done).reduce((n, a) => n + a.length, 0);
+  const since = Object.values(state.habitStart).sort()[0];
+  const reached = milestones(days).filter((m) => m <= days);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: space(6) }}>
-        <Label>Perfil</Label>
-        <Title style={{ marginTop: space(2) }}>{state.profile.name || 'Tu perfil'}</Title>
-        {state.activeHabits.map((id) => (
-          <Body key={id} style={{ marginTop: space(2) }}>
-            {HABITS.find((h) => h.id === id)!.name}<Text style={{ color: color.text2 }}> · {state.profile.goals[id] === 'dejar' ? 'dejarlo' : 'reducir'}</Text>
-          </Body>
-        ))}
-        {[
-          ['Momentos', state.profile.moments.join(', ')],
-          ['Desencadenantes', state.profile.triggers.join(', ')],
-          ['Te gusta', state.profile.likes.join(', ')],
-          ['Tiempo por misión', `${state.profile.availability} min · ${state.profile.intensity === 'suave' ? 'actividad suave' : 'sin límite de actividad'}${state.profile.social ? '' : ' · sin misiones sociales'}`],
-          ['Quieres recuperar', state.profile.motives.join(', ')],
-        ].filter(([, v]) => v).map(([k, v]) => (
-          <View key={k} style={{ marginTop: space(3) }}>
-            <Text style={s.k}>{k}</Text>
-            <Body>{v}</Body>
+      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
+        {/* Cabecera tipo perfil */}
+        <Animated.View entering={enter(0)} style={s.header}>
+          <View style={s.avatar}><Nucleo stage={stage} size={104} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.name} numberOfLines={1}>{p.name || 'Tu perfil'}</Text>
+            <Text style={s.handle}>Nivel {levelForXp(xp)} · {NUCLEO_STATES[stage].name}</Text>
+            {since && <Text style={s.handle}>En fase0 desde {new Date(since + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</Text>}
           </View>
-        ))}
+        </Animated.View>
+
+        <Animated.View entering={enter(1)} style={s.stats}>
+          <Big value={days} label="Días" accent />
+          <Big value={missions} label="Misiones" />
+          <Big value={state.urges.length} label="Impulsos" />
+          <Big value={reached.length} label="Hitos" />
+        </Animated.View>
+
+        {p.motives.length > 0 && (
+          <Animated.View entering={enter(2)}>
+            <Text style={s.bio}>Quiero recuperar {p.motives.join(', ')}.</Text>
+          </Animated.View>
+        )}
+
         <Button variant="ghost" label="Editar perfil" style={{ marginTop: space(4) }}
           onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
+
+        <Rule />
+        <Label>Hábitos</Label>
+        <View style={s.pills}>
+          {state.activeHabits.map((id) => (
+            <View key={id} style={s.pill}>
+              <Text style={s.pillText}>{HABITS.find((h) => h.id === id)!.name}</Text>
+              <Text style={s.pillSub}>{p.goals[id] === 'dejar' ? 'Dejarlo' : 'Reducir'}</Text>
+            </View>
+          ))}
+        </View>
+
+        <Rule />
+        <Label>Hitos conseguidos</Label>
+        <View style={s.pills}>
+          {reached.length === 0 ? <Body dim>El primero llega con tu primer día cumplido.</Body> : reached.map((m) => (
+            <View key={m} style={[s.medal]}><Text style={s.medalN}>{m}</Text></View>
+          ))}
+        </View>
+
+        {(p.likes.length > 0 || p.triggers.length > 0 || p.moments.length > 0) && (<>
+          <Rule />
+          <Label>Cómo funcionas</Label>
+          {p.likes.length > 0 && <Row k="Te gusta" v={p.likes.map((l) => LIKE_LABEL[l] ?? l).join(' · ')} />}
+          {p.moments.length > 0 && <Row k="Momentos delicados" v={p.moments.join(' · ')} />}
+          {p.triggers.length > 0 && <Row k="Desencadenantes" v={p.triggers.join(' · ')} />}
+          <Row k="Tiempo por misión" v={`${p.availability} min · ${p.intensity === 'suave' ? 'actividad suave' : 'sin límite de actividad'}${p.social ? '' : ' · sin misiones sociales'}`} />
+        </>)}
 
         <Rule />
         <Label>Avisos</Label>
@@ -55,27 +106,43 @@ export default function Perfil() {
 
         <Rule />
         <Label>Club · en preparación</Label>
-        <Body dim style={{ marginTop: space(2) }}>
-          Personas que usan fase0 y quedan, conversan y se proponen objetivos juntas. Llegará después de la app.
-        </Body>
-        <Button variant="ghost" label="Quiero enterarme" style={{ marginTop: space(3) }} onPress={() => Linking.openURL('https://fase0.com')} />
+        <Body dim style={{ marginTop: space(2) }}>Personas que usan fase0 y quedan, conversan y se proponen objetivos juntas. Llegará después de la app.</Body>
+        <Button variant="ghost" label="Quiero enterarme" style={{ marginTop: space(3) }} onPress={() => Linking.openURL('https://fase0.app/#club')} />
 
         <Rule />
         <Label>Privacidad</Label>
-        <Body dim style={{ marginTop: space(2) }}>
-          Tus registros se quedan en este teléfono. En esta versión de prueba no se guardan: se borran al cerrar la app.
-        </Body>
+        <Body dim style={{ marginTop: space(2) }}>Tus registros y tu diario se quedan en este teléfono. En esta versión de prueba no se guardan: se borran al cerrar la app.</Body>
         <Button variant="ghost" label="Borrar todos mis datos" style={{ marginTop: space(3) }}
           onPress={() => { dispatch({ type: 'reset' }); router.replace('/onboarding'); }} />
 
-        <Rule />
         <Text style={s.version}>Prototipo v{Constants.expoConfig?.version} · no es una herramienta médica</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <View style={{ marginTop: space(4) }}>
+      <Text style={s.k}>{k}</Text>
+      <Body style={{ marginTop: 2 }}>{v.charAt(0).toUpperCase() + v.slice(1)}</Body>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  k: { fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: color.text2 },
-  version: { fontFamily: font.body, fontSize: 12, color: color.text2 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space(5), marginTop: space(4) },
+  avatar: { width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  name: { fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
+  handle: { fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
+  stats: { flexDirection: 'row', marginTop: space(8), paddingVertical: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line },
+  bio: { fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text, marginTop: space(5) },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(4) },
+  pill: { paddingVertical: space(3), paddingHorizontal: space(4), borderRadius: 16, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line },
+  pillText: { fontFamily: font.display, fontSize: 16, color: color.text },
+  pillSub: { fontFamily: font.body, fontSize: 12, color: color.accent, marginTop: 2 },
+  medal: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  medalN: { fontFamily: font.display, fontSize: 18, color: color.onAccent },
+  k: { fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2 },
+  version: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(10) },
 });

@@ -75,3 +75,39 @@ const s = StyleSheet.create({
   chipText: { fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
   burst: { position: 'absolute', right: 80, top: 14, width: 90, textAlign: 'right', fontFamily: font.display, fontSize: 14, color: color.accent },
 });
+
+/** Fila de opción a ancho completo, estilo editorial, con marca circular. */
+export function Option({ label, hint, on, onPress, i = 0 }: { label: string; hint?: string; on: boolean; onPress: () => void; i?: number }) {
+  const sc = useSharedValue(1);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  return (
+    <Animated.View entering={enter(i * 0.6)} style={st}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: on }}
+        onPress={() => {
+          Haptics.selectionAsync();
+          sc.value = withSequence(withTiming(0.97, { duration: 70 }), withSpring(1, { damping: 9 }));
+          onPress();
+        }}
+        style={[o.row, on && o.rowOn]}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={[o.label, on && { color: color.accent }]}>{label}</Text>
+          {hint ? <Text style={o.hint}>{hint}</Text> : null}
+        </View>
+        <View style={[o.mark, on && o.markOn]}>{on && <View style={o.dot} />}</View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const o = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: space(3), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  rowOn: {},
+  label: { fontFamily: font.display, fontSize: 21, letterSpacing: -0.5, color: color.text },
+  hint: { fontFamily: font.body, fontSize: 13, color: color.text2, marginTop: 2 },
+  mark: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: color.text2, alignItems: 'center', justifyContent: 'center' },
+  markOn: { borderColor: color.accent },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.accent },
+});

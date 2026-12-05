@@ -19,6 +19,9 @@ type State = {
   done: Record<string, string[]>; // fecha -> misiones completadas
   swapped: Record<string, string[]>; // fecha -> misiones sustituidas
   urges: { at: string; habitId: string; helped?: number }[];
+  counts: Record<string, Record<string, number>>; // hábito -> fecha -> veces
+  journal: Record<string, { mood: number; note: string }>; // fecha -> entrada
+  milestoneSeen: number;
 };
 
 type Action =
@@ -28,11 +31,14 @@ type Action =
   | { type: 'swapMission'; id: string; day: string }
   | { type: 'urge'; habitId: string; helped?: number }
   | { type: 'editProfile' }
+  | { type: 'count'; habitId: string; day: string; n: number }
+  | { type: 'journal'; day: string; mood: number; note: string }
+  | { type: 'seeMilestone'; n: number }
   | { type: 'planMission'; id: string; day: string; anchor: Anchor | null }
   | { type: 'setReminders'; patch: Partial<ReminderSettings> }
   | { type: 'reset' };
 
-const initial: State = { onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [] };
+const initial: State = { onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0 };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -43,8 +49,18 @@ function reducer(s: State, a: Action): State {
     case 'editProfile': {
       return { ...s, onboarded: false };
     }
-    case 'log':
-      return { ...s, logs: { ...s.logs, [a.habitId]: { ...s.logs[a.habitId], [a.day]: a.value } } };
+    case 'log': {
+      const counts = { ...s.counts, [a.habitId]: { ...s.counts[a.habitId] } };
+      if (a.value === 'yes') counts[a.habitId][a.day] = counts[a.habitId][a.day] ?? 1;
+      else delete counts[a.habitId][a.day];
+      return { ...s, counts, logs: { ...s.logs, [a.habitId]: { ...s.logs[a.habitId], [a.day]: a.value } } };
+    }
+    case 'count':
+      return { ...s, counts: { ...s.counts, [a.habitId]: { ...s.counts[a.habitId], [a.day]: Math.max(1, Math.min(20, a.n)) } } };
+    case 'journal':
+      return { ...s, journal: { ...s.journal, [a.day]: { mood: a.mood, note: a.note.slice(0, 1000) } } };
+    case 'seeMilestone':
+      return { ...s, milestoneSeen: Math.max(s.milestoneSeen, a.n) };
     case 'completeMission': {
       const id = `mission:${a.id}:${a.day}`;
       if (s.xp.some((e) => e.id === id)) return s; // idempotente
