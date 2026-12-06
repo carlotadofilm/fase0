@@ -10,6 +10,7 @@ import { HABITS } from '../../content/habits.ts';
 import { useStore } from '../../state/store.tsx';
 import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
 import { enter } from '../../ui/motion.tsx';
+import { Insignia } from '../../ui/Insignia.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
 import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
 
@@ -69,10 +70,10 @@ export default function Perfil() {
         </View>
 
         <Rule />
-        <Label>Hitos conseguidos</Label>
+        <Label>Insignias</Label>
         <View style={s.pills}>
           {reached.length === 0 ? <Body dim>El primero llega con tu primer día cumplido.</Body> : reached.map((m) => (
-            <View key={m} style={[s.medal]}><Text style={s.medalN}>{m}</Text></View>
+            <Insignia key={m} days={m} size={84} />
           ))}
         </View>
 

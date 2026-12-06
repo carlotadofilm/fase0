@@ -49,14 +49,18 @@ export function nucleoShapes(stage: number): Shape[] {
   return out;
 }
 
-/** SVG independiente (para la web o exportar). */
-export function nucleoSvg(stage: number, size = 200): string {
-  const body = nucleoShapes(stage).map((s) => {
+/** Cuerpo SVG (sin etiqueta svg) en el lienzo 200×200, para incrustarlo en otros dibujos. */
+export function nucleoBody(stage: number): string {
+  return nucleoShapes(stage).map((s) => {
     if (s.kind === 'line') return `<line x1="100" y1="100" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${s.stroke}" stroke-width="${s.width}"/>`;
     const fill = `fill="${s.fill ?? 'none'}"${s.fill && s.fillOpacity !== undefined ? ` fill-opacity="${s.fillOpacity}"` : ''}`;
     const stroke = s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.width}"` : '';
     if (s.kind === 'polygon') return `<polygon points="${s.points}" ${fill}${stroke} stroke-linejoin="round"/>`;
     return `<circle cx="${s.cx.toFixed(2)}" cy="${s.cy.toFixed(2)}" r="${s.r}" ${fill}${stroke}${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 200 200">${body}</svg>`;
+}
+
+/** SVG independiente (para la web o exportar). */
+export function nucleoSvg(stage: number, size = 200): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 200 200">${nucleoBody(stage)}</svg>`;
 }

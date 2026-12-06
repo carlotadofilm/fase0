@@ -4,10 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeOutUp, ReduceMotion, SlideInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { Insignia } from './Insignia.tsx';
 import { Tap } from './motion.tsx';
 import { color, font, space } from './theme.ts';
 
-export function Toast({ title, body, onPress, onDone, ms = 6000 }: { title: string; body: string; onPress: () => void; onDone: () => void; ms?: number }) {
+export function Toast({ days, title, body, onPress, onDone, ms = 6000 }: { days: number; title: string; body: string; onPress: () => void; onDone: () => void; ms?: number }) {
   const insets = useSafeAreaInsets();
   useEffect(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -18,7 +19,7 @@ export function Toast({ title, body, onPress, onDone, ms = 6000 }: { title: stri
     <Animated.View entering={SlideInUp.duration(450).reduceMotion(ReduceMotion.System)} exiting={FadeOutUp.duration(300)}
       style={[s.wrap, { top: insets.top + space(2) }]} accessibilityLiveRegion="polite">
       <Tap onPress={onPress} style={s.card} accessibilityRole="button" accessibilityLabel={`${title}. ${body}. Toca para verla.`}>
-        <View style={s.badge}><Text style={s.badgeT}>✦</Text></View>
+        <Insignia days={days} size={48} />
         <View style={{ flex: 1 }}>
           <Text style={s.title}>{title}</Text>
           <Text style={s.body}>{body}</Text>

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { STAGES, milestones, nextMilestone, stageIndex } from '../../core/milestones.ts';
 import { NUCLEO_STATES, nucleoStateIndex, totalXp } from '../../core/progress.ts';
 import { NUCLEO_TEXT } from '../../content/nucleo.ts';
+import { Insignia } from '../../ui/Insignia.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
 import { fulfilledDays } from '../../core/streaks.ts';
 import { useStore } from '../../state/store.tsx';
@@ -22,6 +23,7 @@ export default function Fases() {
   const next = nextMilestone(days);
   const ms = milestones(Math.max(400, next));
   const cardW = Math.min(width - space(12), 330);
+  const badgeW = Math.floor((Math.min(width, 430) - space(12) - space(2) * 2) / 3);
   const gap = space(3);
   const [sel, setSel] = useState(cur);
   const nextXp = NUCLEO_STATES[cur + 1]?.minXp;
@@ -87,17 +89,8 @@ export default function Fases() {
           {ms.slice(0, 18).map((m, i) => {
             const on = days >= m, isNext = m === next;
             return (
-              <Animated.View key={m} entering={enter(i * 0.3)} style={[s.badge, on && s.badgeOn, isNext && s.badgeNext]}
-                accessibilityLabel={on ? `Insignia de ${m} días, conseguida` : isNext ? `Siguiente insignia: día ${m}` : 'Insignia oculta'}>
-                {on ? (<>
-                  <Text style={[s.badgeN, { color: color.onAccent }]}>{m}</Text>
-                  <Text style={[s.badgeL, { color: color.onAccent }]}>{m === 1 ? 'día' : 'días'}</Text>
-                </>) : isNext ? (<>
-                  <Text style={[s.badgeN, { color: color.text2 }]}>?</Text>
-                  <Text style={s.badgeL}>Día {m}</Text>
-                </>) : (
-                  <View style={s.lock}><View style={s.lockDot} /></View>
-                )}
+              <Animated.View key={m} entering={enter(i * 0.3)} style={s.badge}>
+                <Insignia days={m} state={on ? 'on' : isNext ? 'next' : 'hidden'} size={badgeW} />
               </Animated.View>
             );
           })}
@@ -127,8 +120,8 @@ const s = StyleSheet.create({
   stage: { borderWidth: 1, borderColor: color.line, borderRadius: 16, paddingVertical: space(2), paddingHorizontal: space(3) },
   stageName: { fontFamily: font.display, fontSize: 16, color: color.text },
   stageDay: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: 1 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(4) },
-  badge: { width: '31.5%', aspectRatio: 1.25, borderRadius: 18, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), justifyContent: 'center', marginTop: space(4) },
+  badge: { alignItems: 'center', justifyContent: 'center' },
   badgeOn: { backgroundColor: color.accent, borderColor: color.accent },
   badgeNext: { borderColor: color.text, borderWidth: 1.5 },
   badgeN: { fontFamily: font.display, fontSize: 30, letterSpacing: -1, color: color.text },

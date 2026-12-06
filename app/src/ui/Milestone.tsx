@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeInDown, ReduceMotion, ZoomIn } from 'react-native
 import * as Haptics from 'expo-haptics';
 import { nextMilestone } from '../core/milestones.ts';
 import { Body, Button, Label } from './kit.tsx';
-import { Nucleo } from './Nucleo.tsx';
+import { Insignia } from './Insignia.tsx';
 import { color, font, space } from './theme.ts';
 
 const LINES: Record<number, string> = {
@@ -29,11 +29,10 @@ export function Milestone({ day, onClose }: { day: number; onClose: () => void }
   return (
     <Animated.View entering={FadeIn.duration(400)} style={s.wrap} accessibilityViewIsModal>
       <Animated.View entering={ZoomIn.duration(700).reduceMotion(ReduceMotion.System)} style={{ alignItems: 'center' }}>
-        <Nucleo stage={Math.min(7, Math.floor(Math.log2(day + 1)))} size={220} pulse={day} />
+        <Insignia days={day} size={220} />
       </Animated.View>
-      <Label>Hito alcanzado</Label>
-      <Text style={s.num}>{n}</Text>
-      <Text style={s.unit}>{day === 1 ? 'día cumpliendo' : 'días cumpliendo'}</Text>
+      <Label>Insignia conseguida</Label>
+      <Text style={s.unit}>{n} {n === 1 ? 'día cumpliendo' : 'días cumpliendo'}</Text>
       <Animated.View entering={FadeInDown.delay(900).duration(600)}>
         <Body dim style={{ textAlign: 'center', marginTop: space(4), fontSize: 17 }}>{LINES[day] ?? 'Sigues eligiendo. Eso es lo que cuenta.'}</Body>
         <Body dim style={{ textAlign: 'center', marginTop: space(2), fontSize: 13 }}>Siguiente hito: día {nextMilestone(day)}</Body>
