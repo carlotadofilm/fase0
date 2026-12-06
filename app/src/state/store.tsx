@@ -12,7 +12,6 @@ export type Urge = { at: string; habitId: string; trigger?: string; alt?: string
 
 type State = {
   adultConfirmedAt: string | null; // fecha en que confirmó ser mayor de edad
-  lock: boolean; // bloqueo con Face ID / código
   onboarded: boolean;
   profile: Profile;
   reminders: ReminderSettings;
@@ -40,7 +39,6 @@ type Action =
   | { type: 'urge'; at: string; habitId: string; trigger?: string; alt?: string }
   | { type: 'rateUrge'; at: string; helped: number }
   | { type: 'confirmAdult' }
-  | { type: 'setLock'; on: boolean }
   | { type: 'hydrate'; saved: Partial<State> }
   | { type: 'editProfile' }
   | { type: 'count'; habitId: string; day: string; n: number }
@@ -53,7 +51,7 @@ type Action =
   | { type: 'setReminders'; patch: Partial<ReminderSettings> }
   | { type: 'reset' };
 
-const initial: State = { adultConfirmedAt: null, lock: false, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false } };
+const initial: State = { adultConfirmedAt: null, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false } };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -95,8 +93,6 @@ function reducer(s: State, a: Action): State {
       return { ...s, urges: s.urges.map((u) => (u.at === a.at ? { ...u, helped: Math.max(1, Math.min(5, a.helped)) } : u)) };
     case 'confirmAdult':
       return { ...s, adultConfirmedAt: s.adultConfirmedAt ?? new Date().toISOString() };
-    case 'setLock':
-      return { ...s, lock: a.on };
     case 'hydrate':
       return { ...initial, ...a.saved, profile: { ...EMPTY_PROFILE, ...a.saved.profile }, reminders: { ...DEFAULT_REMINDERS, ...a.saved.reminders }, paywallSeen: { ...initial.paywallSeen, ...a.saved.paywallSeen } };
     case 'planMission': {

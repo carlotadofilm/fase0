@@ -28,3 +28,5 @@ Formato: fecha · decisión · motivo · estado.
 - 2026-12-06 · Paywall en el prototipo: cuándo aparece (fin de onboarding una vez, 2.º hábito, estadísticas completas, día 7 una vez, Perfil), siempre con "Seguir gratis" igual de visible, sin urgencia ni descuentos falsos, solo funciones que existen. Reparto Free/PRO propuesto: Free 1 hábito + calendario 2 semanas; PRO 3 hábitos + 5 semanas + barras. "Tengo un impulso", avisos, diario y NÚCLEO siguen gratis (ayudan a dejar el hábito). · Carlota: hay que conseguir suscripciones. Reparto y precios pendientes de su confirmación; el cobro real exige Apple Developer + RevenueCat (coste aún no autorizado). · Propuesta.
 
 - 06/12 Persistencia interina con AsyncStorage (Expo Go no admite SQLCipher); migrar a SQLite cifrado antes de publicar. Círculo de amigos fuera del MVP hasta validar.
+
+- 06/12 Carlota: sin Face ID (quitado, daba bucle) y sin círculo/competición de amigos (contradice la filosofía). Si se retoma lo social: círculo de apoyo sin ranking.

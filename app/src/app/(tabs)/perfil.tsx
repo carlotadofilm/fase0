@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
@@ -9,7 +9,6 @@ import { NUCLEO_STATES, levelForXp, nucleoStateIndex, totalXp } from '../../core
 import { fulfilledDays } from '../../core/streaks.ts';
 import { HABITS } from '../../content/habits.ts';
 import { useStore } from '../../state/store.tsx';
-import { authenticate, canUseLock, lockSupported } from '../../services/lock.ts';
 import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
 import { enter } from '../../ui/motion.tsx';
 import { BadgeCard } from '../../ui/BadgeCard.tsx';
@@ -23,13 +22,7 @@ const LIKE_LABEL: Record<string, string> = {
 
 export default function Perfil() {
   const { state, dispatch, wipeAll } = useStore();
-  const [canLock, setCanLock] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
-  useEffect(() => { canUseLock().then(setCanLock); }, []);
-  const toggleLock = async () => {
-    if (state.lock) { dispatch({ type: 'setLock', on: false }); return; }
-    if (await authenticate('Activar el bloqueo de fase0')) dispatch({ type: 'setLock', on: true });
-  };
   const p = state.profile;
   const xp = totalXp(state.xp);
   const stage = nucleoStateIndex(xp);
@@ -120,11 +113,6 @@ export default function Perfil() {
         <Button variant={state.plan === 'pro' ? 'ghost' : 'primary'} label={state.plan === 'pro' ? 'Ver mi plan' : 'Ver fase0 PRO'} style={{ marginTop: space(3) }} onPress={() => router.push('/paywall?reason=profile')} />
 
         <Rule />
-        <Label>Círculo de amigos · vista previa</Label>
-        <Body dim style={{ marginTop: space(2) }}>Compara tus días con los de tus amigos, sin revelar tus hábitos.</Body>
-        <Button variant="ghost" label="Ver el círculo" style={{ marginTop: space(3) }} onPress={() => router.push('/circulo')} />
-
-        <Rule />
         <Label>Club · en preparación</Label>
         <Body dim style={{ marginTop: space(2) }}>Personas, rituales y quedadas. Llegará después de la app.</Body>
         <Button variant="ghost" label="Quiero enterarme" style={{ marginTop: space(3) }} onPress={() => Linking.openURL('https://fase0.app/#club')} />
@@ -133,14 +121,6 @@ export default function Perfil() {
         <Label>Privacidad</Label>
         <Body dim style={{ marginTop: space(2) }}>Todo se queda en este teléfono.</Body>
         <Button variant="ghost" label="Cómo cuidamos tus datos" style={{ marginTop: space(3) }} onPress={() => router.push('/privacidad')} />
-        {lockSupported ? (
-          <>
-            <Body dim style={{ marginTop: space(4) }}>{canLock ? 'Face ID o código al abrir.' : 'Necesita Face ID o código en el teléfono.'}</Body>
-            <Button variant="ghost" label={state.lock ? 'Bloqueo activado · desactivar' : 'Activar bloqueo'} disabled={!canLock && !state.lock} style={{ marginTop: space(3) }} onPress={toggleLock} />
-          </>
-        ) : (
-          <Body dim style={{ marginTop: space(4), fontSize: 13 }}>Bloqueo solo en la app instalada.</Body>
-        )}
         {confirmDel ? (
           <View style={{ marginTop: space(4), gap: space(2) }}>
             <Body style={{ textAlign: 'center' }}>Se borra todo. No se puede deshacer.</Body>
