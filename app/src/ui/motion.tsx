@@ -73,7 +73,7 @@ export function Breath({ size = 220 }: { size?: number }) {
 const s = StyleSheet.create({
   chip: { minHeight: 44, paddingHorizontal: space(4), borderRadius: 22, borderWidth: 1, borderColor: color.line, justifyContent: 'center' },
   chipText: { fontFamily: font.bodyMedium, fontSize: 15, color: color.text },
-  burst: { position: 'absolute', right: 80, top: 14, width: 90, textAlign: 'right', fontFamily: font.display, fontSize: 14, color: color.accent },
+  burst: { position: 'absolute', right: 0, top: -18, width: 90, textAlign: 'right', fontFamily: font.display, fontSize: 14, color: color.accent },
 });
 
 /** Fila de opción a ancho completo, estilo editorial, con marca circular. */

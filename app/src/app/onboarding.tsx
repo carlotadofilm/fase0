@@ -34,7 +34,7 @@ const MOTIVES: Motive[] = ['tiempo', 'concentración', 'dormir mejor', 'relacion
 
 const STEPS = [
   { k: 'nombre', label: 'Tu perfil', title: '¿Cómo quieres\nque te llamemos?', quote: 'Antes de cambiar un hábito, conviene saber quién lo está eligiendo.' },
-  { k: 'hábitos', label: 'Hábitos', title: '¿Qué automatismo\nquieres cambiar?', quote: 'Un automatismo es una decisión que dejaste de tomar.' },
+  { k: 'hábitos', label: 'Hábitos', title: '¿Qué quieres\ndejar atrás?', quote: 'Un automatismo es una decisión que dejaste de tomar.' },
   { k: 'objetivo', label: 'Objetivo', title: '¿Reducir\no dejar?', quote: 'Las dos cosas son elegir. Y elegir es lo que estamos recuperando.' },
   { k: 'momentos', label: 'Momentos', title: '¿Cuándo suele\npasarte?', quote: 'El automatismo no aparece de la nada. Tiene hora.' },
   { k: 'desencadenantes', label: 'Desencadenantes', title: '¿Qué lo\ndispara?', quote: 'Lo que se nombra se puede mirar de frente.' },
@@ -188,8 +188,8 @@ function Manifesto({ onNext }: { onNext: () => void }) {
         <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
         <Typewriter text="¿Vives en automático?" style={s.manifesto} delay={500} speed={55} onDone={() => setStage(1)} />
         {stage >= 1
-          ? <Typewriter text="Empieza de nuevo." style={[s.manifesto, { color: color.accent, marginTop: space(3) }]} delay={500} speed={55} onDone={() => setStage(2)} />
-          : <Text style={[s.manifesto, { color: 'transparent', marginTop: space(3) }]}>Empieza de nuevo.</Text>}
+          ? <Typewriter text="Empieza de 0." style={[s.manifesto, { color: color.accent, marginTop: space(3) }]} delay={500} speed={55} onDone={() => setStage(2)} />
+          : <Text style={[s.manifesto, { color: 'transparent', marginTop: space(3) }]}>Empieza de 0.</Text>}
       </View>
       <View style={{ padding: space(6), paddingBottom: space(8), opacity: stage === 2 ? 1 : 0 }} pointerEvents={stage === 2 ? 'auto' : 'none'}>
         <Body dim style={{ fontSize: 13, marginBottom: space(4) }}>Para personas adultas. No es una herramienta médica ni psicológica.</Body>

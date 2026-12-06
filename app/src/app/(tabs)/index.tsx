@@ -4,8 +4,8 @@ import { router } from 'expo-router';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../../core/dates.ts';
-import { nextMilestone, previousMilestone } from '../../core/milestones.ts';
-import { NUCLEO_STATES, levelForXp, nucleoStateIndex, totalXp } from '../../core/progress.ts';
+import { nextMilestone, previousMilestone, stageIndex } from '../../core/milestones.ts';
+import { NUCLEO_STATES, levelForXp, levelProgress, nucleoStateIndex, totalXp } from '../../core/progress.ts';
 import { ANCHORS, planReminders } from '../../core/reminders.ts';
 import { fulfilledDays } from '../../core/streaks.ts';
 import { HABITS } from '../../content/habits.ts';
@@ -68,66 +68,69 @@ export default function Hoy() {
     <AlignContext.Provider value="left">
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
+        {/* Cabecera y NÚCLEO, como en la web */}
         <Animated.View entering={enter(0)} style={s.head}>
-          <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
+          <Text style={s.hoy}>Hoy</Text>
+          <Text style={s.hello}>Día {days} · Fase {String(stageIndex(days)).padStart(2, '0')}</Text>
         </Animated.View>
-        <Animated.View entering={enter(0)}>
-          <Title size="m" style={{ marginTop: space(6) }}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}.</Title>
-          <Quote>{phrase}</Quote>
+        <Animated.View entering={enter(1)}>
+          <Text style={s.greet}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
+          <Text style={s.phrase}>{phrase}</Text>
         </Animated.View>
-
-        {/* Contador de días cumplidos: el centro de la pantalla */}
         <Animated.View entering={enter(1)} style={s.hero}>
-          <View style={{ position: 'absolute', right: -40, top: -10 }}><Nucleo stage={stage} pulse={pulse} size={210} /></View>
-          <Label>Días cumpliendo</Label>
-          <Text style={s.days} accessibilityLabel={`${days} días cumplidos`}>{days}</Text>
-          <View style={{ marginTop: space(2) }}><ProgressBar value={(days - prev) / Math.max(1, next - prev)} width={180} /></View>
-          <Body dim style={{ fontSize: 14, marginTop: space(2) }}>Próximo hito: día {next}</Body>
-          <Text style={s.level}>Nivel {levelForXp(xp)} · {NUCLEO_STATES[stage].name} · {xp} XP</Text>
+          <Nucleo stage={stage} pulse={pulse} size={190} />
         </Animated.View>
+        <View style={s.lv}>
+          <Text style={s.lvText}>NÚCLEO · <Text style={s.lvB}>{NUCLEO_STATES[stage].name}</Text></Text>
+          <Text style={s.lvText}>Nivel {levelForXp(xp)} · <Text style={s.lvB}>{xp} XP</Text></Text>
+        </View>
+        <View style={{ marginTop: space(2), marginBottom: space(1) }}><ProgressBar value={levelProgress(xp)} width="100%" /></View>
+        <Text style={s.next}>Próximo hito: día {next}</Text>
 
-        <Button label="Tengo un impulso" onPress={() => router.push('/impulso')} style={{ marginTop: space(8) }} />
-        <Button variant="ghost" label={state.journal[today] ? 'Diario de hoy ✓' : 'Escribir en mi diario'} onPress={() => router.push('/diario')} style={{ marginTop: space(3) }} />
-
-        <Rule />
-        <Label>Misiones de hoy</Label>
-        {missions.map((m, i) => {
-          const isDone = done.includes(m.id);
-          return (
-            <Animated.View key={m.id} entering={enter(i + 2)} style={s.mission}>
-              <Text style={s.mNum}>0{i + 1}</Text>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text>
-                <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>
-                <Text style={s.meta}>{m.category} · {m.minutes} min · +{m.xp} XP</Text>
-                {!isDone && (plans[m.id] && openPlan !== m.id ? (
-                  <Tap onPress={() => setOpenPlan(m.id)} hitSlop={8}><Text style={s.plan}>↳ Cuando sea {plans[m.id]}</Text></Tap>
-                ) : openPlan === m.id ? (
-                  <Animated.View entering={enter(0)} style={s.anchors}>
-                    {ANCHORS.map((a) => (
-                      <Tap key={a.id} onPress={() => { dispatch({ type: 'planMission', id: m.id, day: today, anchor: a.id }); setOpenPlan(null); }}
-                        style={[s.anchor, plans[m.id] === a.id && { borderColor: color.accent }]}>
-                        <Text style={[s.anchorText, plans[m.id] === a.id && { color: color.accent }]}>{a.id}</Text>
-                      </Tap>
-                    ))}
-                  </Animated.View>
-                ) : (
-                  <Tap onPress={() => setOpenPlan(m.id)} hitSlop={8}><Text style={s.planAsk}>¿Cuándo la harás?</Text></Tap>
-                ))}
-              </View>
-              <View style={{ gap: space(2), alignItems: 'flex-end' }}>
-                {burst === m.id && <XpBurst amount={m.xp} />}
-                <Tap accessibilityRole="button" disabled={isDone} onPress={() => complete(m.id, m.xp)}
-                  style={[s.check, isDone && { backgroundColor: color.accent, borderColor: color.accent }]}>
-                  <Text style={{ color: isDone ? color.onAccent : color.text, fontFamily: font.display }}>{isDone ? '✓' : 'Hecho'}</Text>
+        <View style={s.ms}>
+          {missions.map((m, i) => {
+            const isDone = done.includes(m.id);
+            return (
+              <Animated.View key={m.id} entering={enter(i + 2)} style={s.mission}>
+                <Tap accessibilityRole="checkbox" accessibilityState={{ checked: isDone }} accessibilityLabel={`Marcar hecha: ${m.title}`}
+                  hitSlop={10} disabled={isDone} onPress={() => complete(m.id, m.xp)} style={[s.dot, isDone && s.dotOn]}>
+                  {isDone && <Text style={s.dotTick}>✓</Text>}
                 </Tap>
-                {!isDone && canSwap && (
-                  <Tap onPress={() => dispatch({ type: 'swapMission', id: m.id, day: today })}><Text style={s.swap}>Cambiar</Text></Tap>
-                )}
-              </View>
-            </Animated.View>
-          );
-        })}
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text>
+                  {!isDone && <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>}
+                  <Text style={s.meta}>{m.category} · {m.minutes} min</Text>
+                  {!isDone && (plans[m.id] && openPlan !== m.id ? (
+                    <Tap onPress={() => setOpenPlan(m.id)} hitSlop={8}><Text style={s.plan}>↳ Cuando sea {plans[m.id]}</Text></Tap>
+                  ) : openPlan === m.id ? (
+                    <Animated.View entering={enter(0)} style={s.anchors}>
+                      {ANCHORS.map((a) => (
+                        <Tap key={a.id} onPress={() => { dispatch({ type: 'planMission', id: m.id, day: today, anchor: a.id }); setOpenPlan(null); }}
+                          style={[s.anchor, plans[m.id] === a.id && { borderColor: color.accent }]}>
+                          <Text style={[s.anchorText, plans[m.id] === a.id && { color: color.accent }]}>{a.id}</Text>
+                        </Tap>
+                      ))}
+                    </Animated.View>
+                  ) : (
+                    <Tap onPress={() => setOpenPlan(m.id)} hitSlop={8}><Text style={s.planAsk}>¿Cuándo la harás?</Text></Tap>
+                  ))}
+                  {!isDone && canSwap && (
+                    <Tap onPress={() => dispatch({ type: 'swapMission', id: m.id, day: today })} hitSlop={8}><Text style={s.swap}>Cambiar</Text></Tap>
+                  )}
+                </View>
+                <View>
+                  {burst === m.id && <XpBurst amount={m.xp} />}
+                  <Text style={s.xp}>+{m.xp}</Text>
+                </View>
+              </Animated.View>
+            );
+          })}
+        </View>
+
+        <Tap accessibilityRole="button" onPress={() => router.push('/impulso')} style={s.urge}>
+          <Text style={s.urgeText}>Tengo un impulso</Text>
+        </Tap>
+        <Button variant="ghost" label={state.journal[today] ? 'Diario de hoy ✓' : 'Escribir en mi diario'} onPress={() => router.push('/diario')} style={{ marginTop: space(3) }} />
 
         <Rule />
         <Label>Registro de hoy</Label>
@@ -216,20 +219,30 @@ export default function Hoy() {
 
 const s = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  hoy: { fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
+  hello: { fontFamily: font.body, fontSize: 14, color: color.text2 },
+  greet: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.5, color: color.text, marginTop: space(3) },
+  phrase: { fontFamily: font.body, fontSize: 14, lineHeight: 21, color: color.text2, marginTop: space(1) },
+  hero: { marginTop: space(2), marginBottom: space(2), alignItems: 'center' },
+  lv: { flexDirection: 'row', justifyContent: 'space-between' },
+  lvText: { fontFamily: font.displayMedium, fontSize: 14, color: color.text2 },
+  lvB: { color: color.text },
+  next: { fontFamily: font.body, fontSize: 12, color: color.text2, marginBottom: space(4) },
+  ms: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  mission: { flexDirection: 'row', alignItems: 'flex-start', gap: space(3), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: color.text2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  dotOn: { backgroundColor: color.accent, borderColor: color.accent },
+  dotTick: { fontFamily: font.display, fontSize: 14, color: color.onAccent },
+  xp: { fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 3 },
+  urge: { marginTop: space(5), minHeight: 58, borderRadius: 16, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  urgeText: { fontFamily: font.display, fontSize: 17, color: color.accent },
+  mTitle: { fontFamily: font.display, fontSize: 18, color: color.text, letterSpacing: -0.3 },
+  meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
+  swap: { fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', paddingVertical: space(1) },
   morning: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.bg, padding: space(8), justifyContent: 'center', alignItems: 'center', zIndex: 40 },
   morningLabel: { fontFamily: font.displayMedium, fontSize: 13, letterSpacing: 1.6, textTransform: 'uppercase', color: color.accent, textAlign: 'center', marginBottom: space(6) },
   morningText: { fontFamily: font.display, fontSize: 30, lineHeight: 36, letterSpacing: -1, color: color.text, textAlign: 'center' },
-  logo: { fontFamily: font.display, fontSize: 24, letterSpacing: -1, color: color.text },
-  hello: { fontFamily: font.body, fontSize: 14, color: color.text2 },
-  hero: { marginTop: space(8), minHeight: 220, justifyContent: 'center' },
-  days: { fontFamily: font.display, fontSize: 112, lineHeight: 116, letterSpacing: -6, color: color.text, marginTop: space(1) },
-  level: { fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: color.text2, marginTop: space(4) },
-  mission: { flexDirection: 'row', gap: space(4), paddingVertical: space(5), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  mNum: { fontFamily: font.display, fontSize: 14, color: color.accent, width: 22, paddingTop: 4 },
-  mTitle: { fontFamily: font.display, fontSize: 21, color: color.text, letterSpacing: -0.5 },
-  meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
   check: { minHeight: 44, minWidth: 76, borderRadius: 12, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(3) },
-  swap: { fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', padding: space(1) },
   plan: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginTop: space(2) },
   planAsk: { fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', marginTop: space(2) },
   anchors: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(2) },
