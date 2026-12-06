@@ -13,7 +13,8 @@ import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
 import { enter } from '../../ui/motion.tsx';
 import { BadgeCard } from '../../ui/BadgeCard.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+import { color, font, space } from '../../ui/theme.ts';
+import { useTabInset } from '../../ui/useTabInset.ts';
 
 const LIKE_LABEL: Record<string, string> = {
   movimiento: 'Moverme', concentración: 'Leer y aprender', creación: 'Crear', conexión: 'Estar con gente',
@@ -21,6 +22,7 @@ const LIKE_LABEL: Record<string, string> = {
 };
 
 export default function Perfil() {
+  const tabInset = useTabInset();
   const { state, dispatch, wipeAll } = useStore();
   const [confirmDel, setConfirmDel] = useState(false);
   const p = state.profile;
@@ -33,7 +35,7 @@ export default function Perfil() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
+      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: tabInset }}>
         {/* Cabecera tipo perfil */}
         <Animated.View entering={enter(0)} style={s.header}>
           <View style={s.avatar}><Nucleo stage={stage} size={104} /></View>

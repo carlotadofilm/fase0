@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
 import { Tap } from './motion.tsx';
-import { color, font, space } from './theme.ts';
+import { color, font, radius, size, space } from './theme.ts';
 
 /** Alineación del texto por pantalla: centrada por defecto; Hoy y Fases van a la izquierda. */
 export const AlignContext = createContext<'center' | 'left'>('center');
@@ -61,7 +61,7 @@ export function Rule({ gap = 8 }: { gap?: number }) {
 }
 
 const s = StyleSheet.create({
-  label: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.8, textTransform: 'uppercase', color: color.accent },
+  label: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 14, letterSpacing: -0.1, color: color.text2 },
   title: { textAlign: 'center', fontFamily: font.display, color: color.text },
   xl: { fontSize: 52, lineHeight: 54, letterSpacing: -2.4 },
   l: { fontSize: 38, lineHeight: 42, letterSpacing: -1.6 },
@@ -71,8 +71,8 @@ const s = StyleSheet.create({
   quoteRule: { width: 28, height: 2, backgroundColor: color.accent, marginBottom: space(3) },
   quoteText: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text2, letterSpacing: -0.2 },
   bigValue: { textAlign: 'center', fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
-  bigLabel: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2, marginTop: 2 },
-  btn: { minHeight: 58, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(5) },
+  bigLabel: { textAlign: 'center', fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: 2 },
+  btn: { minHeight: size.button, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(5) },
   btnPrimary: { backgroundColor: color.accent },
   btnGhost: { borderWidth: 1, borderColor: color.line },
   btnText: { fontFamily: font.display, fontSize: 17, letterSpacing: -0.2 },
