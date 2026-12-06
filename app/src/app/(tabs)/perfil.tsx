@@ -106,6 +106,11 @@ export default function Perfil() {
         )}
 
         <Rule />
+        <Label>Tu plan</Label>
+        <Body dim style={{ marginTop: space(2) }}>{state.plan === 'pro' ? 'PRO activo (simulación): hasta 3 hábitos a la vez y estadísticas completas.' : 'Gratis: seguimiento diario, 1 hábito a la vez, NÚCLEO, diario, avisos y "Tengo un impulso".'}</Body>
+        <Button variant={state.plan === 'pro' ? 'ghost' : 'primary'} label={state.plan === 'pro' ? 'Ver mi plan' : 'Ver fase0 PRO'} style={{ marginTop: space(3) }} onPress={() => router.push('/paywall?reason=profile')} />
+
+        <Rule />
         <Label>Círculo de amigos · vista previa</Label>
         <Body dim style={{ marginTop: space(2) }}>Compara tus días cumpliendo con los de tus amigos sin revelar qué hábito trabaja cada uno. Mira cómo sería.</Body>
         <Button variant="ghost" label="Ver el círculo" style={{ marginTop: space(3) }} onPress={() => router.push('/circulo')} />

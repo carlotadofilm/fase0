@@ -200,7 +200,7 @@ export default function Hoy() {
         <Toast days={earned} title="Insignia desbloqueada" body={`${earned} ${earned === 1 ? 'día' : 'días'} cumpliendo`}
           onPress={() => setOpen(true)} onDone={() => dispatch({ type: 'seeMilestone', n: earned })} />
       )}
-      {earned && open && <Milestone day={earned} onClose={() => { setOpen(false); dispatch({ type: 'seeMilestone', n: earned }); }} />}
+      {earned && open && <Milestone day={earned} onClose={() => { setOpen(false); dispatch({ type: 'seeMilestone', n: earned }); if (earned >= 7 && state.plan === 'free' && !state.paywallSeen.milestone) { dispatch({ type: 'seePaywall', kind: 'milestone' }); router.push('/paywall?reason=milestone'); } }} />}
       {morning && (
         <Animated.View entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={s.morning}>
           <Text style={s.morningLabel}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>

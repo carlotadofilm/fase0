@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../core/dates.ts';
 import { EMPTY_PROFILE, type Availability, type Goal, type Moment, type Motive, type Profile, type Trigger } from '../core/profile.ts';
 import { HABITS, MAX_ACTIVE_HABITS } from '../content/habits.ts';
+import { FREE_HABITS } from '../content/pricing.ts';
 import { useStore } from '../state/store.tsx';
 import { missionsFor } from '../state/useTodayMissions.ts';
 import { Body, Button, Label, Quote } from '../ui/kit.tsx';
@@ -62,7 +63,17 @@ export default function Onboarding() {
   const isPlan = step === STEPS.length;
   const cur = step >= 0 && !isPlan ? STEPS[step] : null;
   const plan = useMemo(() => (isPlan ? missionsFor(localDateKey(new Date()), habits, p) : []), [isPlan, habits, p]);
-  const finish = () => { dispatch({ type: 'finishOnboarding', habits, profile: p }); router.replace('/'); };
+  const isPro = state.plan === 'pro';
+  const maxHabits = isPro ? MAX_ACTIVE_HABITS : FREE_HABITS;
+  const pickHabit = (id: string) => {
+    if (!habits.includes(id) && habits.length >= maxHabits && maxHabits < MAX_ACTIVE_HABITS) { router.push('/paywall?reason=habits'); return; }
+    setHabits((x) => toggle(x, id, maxHabits));
+  };
+  const finish = () => {
+    dispatch({ type: 'finishOnboarding', habits, profile: p });
+    router.replace('/');
+    if (!state.paywallSeen.start && !isPro) { dispatch({ type: 'seePaywall', kind: 'start' }); setTimeout(() => router.push('/paywall?reason=start'), 500); }
+  };
   const [private_, setPrivate] = useState<Record<string, boolean>>(editing ? { momentos: true, desencadenantes: true } : {});
   const answered: Record<string, boolean> = {
     nombre: !!p.name?.trim(),
@@ -114,9 +125,9 @@ export default function Onboarding() {
           )}
 
           {cur?.k === 'hábitos' && (<>
-            <Body dim style={s.note}>Elige hasta {MAX_ACTIVE_HABITS}. Mejor pocos y en serio.</Body>
+            <Body dim style={s.note}>{isPro ? `Elige hasta ${MAX_ACTIVE_HABITS}. Mejor pocos y en serio.` : 'Elige 1 hábito. Trabajar varios a la vez es PRO.'}</Body>
             {HABITS.map((h, i) => (
-              <Option key={h.id} i={i} label={h.name} on={habits.includes(h.id)} onPress={() => setHabits((x) => toggle(x, h.id, MAX_ACTIVE_HABITS))} />
+              <Option key={h.id} i={i} label={h.name} on={habits.includes(h.id)} onPress={() => pickHabit(h.id)} />
             ))}
           </>)}
 

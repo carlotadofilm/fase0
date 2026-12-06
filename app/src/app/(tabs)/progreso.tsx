@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { addDays, localDateKey } from '../../core/dates.ts';
@@ -9,13 +10,14 @@ import { HABITS } from '../../content/habits.ts';
 import { MOODS } from '../../content/moods.ts';
 import { useStore } from '../../state/store.tsx';
 import { Big, Body, Label, Rule, Title } from '../../ui/kit.tsx';
-import { enter } from '../../ui/motion.tsx';
+import { Tap, enter } from '../../ui/motion.tsx';
 import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 export default function Progreso() {
   const { state } = useStore();
+  const pro = state.plan === 'pro';
   const today = localDateKey(new Date());
   const habits = state.activeHabits;
   const days = fulfilledDays(state.logs, habits);
@@ -67,10 +69,10 @@ export default function Progreso() {
         <Body dim style={{ fontSize: 14 }}>Faltan {next - days} {next - days === 1 ? 'día' : 'días'} para el hito del día {next}. El camino no se acaba: después del año, un hito cada 100 días.</Body>
 
         <Rule />
-        <Label>Últimas 5 semanas</Label>
+        <Label>{pro ? 'Últimas 5 semanas' : 'Últimas 2 semanas'}</Label>
         <View style={s.week}>{WEEKDAYS.map((w) => <Text key={w} style={s.wd}>{w}</Text>)}</View>
         <Animated.View entering={enter(3)} style={s.grid}>
-          {cells.map((d) => {
+          {(pro ? cells : cells.slice(-14)).map((d) => {
             const f = d > today || d < start ? undefined : dayFulfilled(state.logs, habits, d);
             const n = total(d);
             return (
@@ -91,6 +93,7 @@ export default function Progreso() {
         {habits.map((h) => {
           const name = HABITS.find((x) => x.id === h)!.name;
           const counts = weeks.map((w) => perWeek(h, w));
+          const lock = !pro;
           const max = Math.max(3, ...counts);
           const thisW = counts[5], lastW = counts[4];
           return (
@@ -103,6 +106,12 @@ export default function Progreso() {
                 <Big value={thisW} label="Veces esta semana" />
                 <Big value={lastW} label="La anterior" />
               </View>
+              {lock ? (
+                <Tap onPress={() => router.push('/paywall?reason=stats')} accessibilityRole="button" style={s.lockCard}>
+                  <Text style={s.lockTitle}>Barras de 6 semanas · PRO</Text>
+                  <Text style={s.lockSub}>Mira cómo evoluciona cada hábito semana a semana.</Text>
+                </Tap>
+              ) : (<>
               <View style={s.bars}>
                 {counts.map((c, i) => (
                   <View key={i} style={{ flex: 1, alignItems: 'center', gap: space(1) }}>
@@ -115,6 +124,7 @@ export default function Progreso() {
               <Body dim style={{ fontSize: 13 }}>
                 {thisW < lastW ? `${lastW - thisW} veces menos que la semana pasada.` : thisW === 0 ? 'Ninguna vez esta semana.' : 'Veces registradas por semana.'}
               </Body>
+              </>)}
             </View>
           );
         })}
@@ -172,6 +182,9 @@ const s = StyleSheet.create({
   cellUnknown: { borderWidth: 1, borderColor: color.line, borderStyle: 'dashed' },
   cellToday: { borderWidth: 2, borderColor: color.text },
   cellN: { fontFamily: font.display, fontSize: 14, color: color.text },
+  lockCard: { marginTop: space(4), padding: space(4), borderRadius: 16, borderWidth: 1, borderColor: color.accent, borderStyle: 'dashed' },
+  lockTitle: { fontFamily: font.display, fontSize: 16, color: color.accent },
+  lockSub: { fontFamily: font.body, fontSize: 13, color: color.text2, marginTop: 2 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(4), marginTop: space(3) },
   legendText: { fontFamily: font.body, fontSize: 13, color: color.text2 },
   habit: { textAlign: 'center', fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.text },
