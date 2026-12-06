@@ -4,8 +4,9 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import Svg, { Circle, G, Line, Polygon } from 'react-native-svg';
 import { nucleoShapes } from './nucleoShapes.ts';
 
-export function Nucleo({ stage, size = 220, pulse = 0 }: { stage: number; size?: number; pulse?: number }) {
-  const reduce = useReducedMotion();
+export function Nucleo({ stage, size = 220, pulse = 0, still = false }: { stage: number; size?: number; pulse?: number; still?: boolean }) {
+  const reducedSystem = useReducedMotion();
+  const reduce = reducedSystem || still;
   const spin = useSharedValue(0);
   const breath = useSharedValue(1);
   const kick = useSharedValue(1);

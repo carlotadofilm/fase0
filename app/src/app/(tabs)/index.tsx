@@ -15,7 +15,7 @@ import { useStore } from '../../state/store.tsx';
 import { useTodayMissions } from '../../state/useTodayMissions.ts';
 import { AlignContext, Big, Body, Button, Label, Quote, Rule, Title } from '../../ui/kit.tsx';
 import { Milestone } from '../../ui/Milestone.tsx';
-import { ProgressBar, Tap, XpBurst, enter } from '../../ui/motion.tsx';
+import { HoldCheck, ProgressBar, Tap, XpBurst, enter } from '../../ui/motion.tsx';
 import { Toast } from '../../ui/Toast.tsx';
 import { Typewriter } from '../../ui/Typewriter.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
@@ -87,15 +87,13 @@ export default function Hoy() {
         <View style={{ marginTop: space(2), marginBottom: space(1) }}><ProgressBar value={levelProgress(xp)} width="100%" /></View>
         <Text style={s.next}>Próximo hito: día {next}</Text>
 
+        <Text style={s.hold}>Mantén pulsado el círculo para confirmar que la has hecho.</Text>
         <View style={s.ms}>
           {missions.map((m, i) => {
             const isDone = done.includes(m.id);
             return (
               <Animated.View key={m.id} entering={enter(i + 2)} style={s.mission}>
-                <Tap accessibilityRole="checkbox" accessibilityState={{ checked: isDone }} accessibilityLabel={`Marcar hecha: ${m.title}`}
-                  hitSlop={10} disabled={isDone} onPress={() => complete(m.id, m.xp)} style={[s.dot, isDone && s.dotOn]}>
-                  {isDone && <Text style={s.dotTick}>✓</Text>}
-                </Tap>
+                <HoldCheck done={isDone} label={`Marcar hecha: ${m.title}`} onConfirm={() => complete(m.id, m.xp)} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text>
                   {!isDone && <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>}
@@ -228,6 +226,7 @@ const s = StyleSheet.create({
   lvText: { fontFamily: font.displayMedium, fontSize: 14, color: color.text2 },
   lvB: { color: color.text },
   next: { fontFamily: font.body, fontSize: 12, color: color.text2, marginBottom: space(4) },
+  hold: { fontFamily: font.body, fontSize: 12, color: color.text2, marginBottom: space(3) },
   ms: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   mission: { flexDirection: 'row', alignItems: 'flex-start', gap: space(3), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: color.text2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

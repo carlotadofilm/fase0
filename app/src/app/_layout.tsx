@@ -17,6 +17,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="impulso" options={{ presentation: 'modal' }} />
         <Stack.Screen name="diario" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="circulo" options={{ presentation: 'modal' }} />
       </Stack>
     </StoreProvider>
   );

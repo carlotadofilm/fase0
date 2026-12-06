@@ -1,5 +1,5 @@
 // Movimiento ligero y con propósito. Respeta "Reducir movimiento" del sistema.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing, FadeIn, FadeInDown, FadeOutUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue,
@@ -146,3 +146,39 @@ function innerStyle(style: StyleProp<ViewStyle>) {
   if ('width' in (StyleSheet.flatten(style) ?? {}) || 'flex' in (StyleSheet.flatten(style) ?? {})) f.flexGrow = 1;
   return f as ViewStyle;
 }
+
+/** Círculo de confirmación: hay que mantenerlo pulsado un momento. Evita marcar por error o a la carrera.
+ *  Con lector de pantalla basta una pulsación (accesibilidad). */
+export function HoldCheck({ done, onConfirm, label, ms = 1100 }: { done: boolean; onConfirm: () => void; label: string; ms?: number }) {
+  const fill = useSharedValue(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scale: fill.value }], opacity: 0.25 + fill.value * 0.75 }));
+  const cancel = () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    fill.value = withTiming(0, { duration: 220 });
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  return (
+    <Pressable
+      accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={label}
+      accessibilityHint="Mantén pulsado para confirmar" onAccessibilityTap={() => { if (!done) onConfirm(); }}
+      disabled={done} hitSlop={10}
+      onPressIn={() => {
+        fill.value = withTiming(1, { duration: ms, easing: Easing.linear });
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        timer.current = setTimeout(() => { timer.current = null; Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); onConfirm(); }, ms);
+      }}
+      onPressOut={cancel}
+      style={[h.ring, done && h.ringOn]}
+    >
+      {!done && <Animated.View style={[h.fill, fillStyle]} />}
+      {done && <Text style={h.tick}>✓</Text>}
+    </Pressable>
+  );
+}
+const h = StyleSheet.create({
+  ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: color.text2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginTop: 0 },
+  ringOn: { backgroundColor: color.accent, borderColor: color.accent },
+  fill: { position: 'absolute', width: 30, height: 30, borderRadius: 15, backgroundColor: color.accent },
+  tick: { fontFamily: font.display, fontSize: 14, color: color.onAccent },
+});

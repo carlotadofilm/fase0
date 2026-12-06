@@ -105,6 +105,11 @@ export default function Perfil() {
         )}
 
         <Rule />
+        <Label>Círculo de amigos · vista previa</Label>
+        <Body dim style={{ marginTop: space(2) }}>Compara tus días cumpliendo con los de tus amigos sin revelar qué hábito trabaja cada uno. Mira cómo sería.</Body>
+        <Button variant="ghost" label="Ver el círculo" style={{ marginTop: space(3) }} onPress={() => router.push('/circulo')} />
+
+        <Rule />
         <Label>Club · en preparación</Label>
         <Body dim style={{ marginTop: space(2) }}>Personas que usan fase0 y quedan, conversan y se proponen objetivos juntas. Llegará después de la app.</Body>
         <Button variant="ghost" label="Quiero enterarme" style={{ marginTop: space(3) }} onPress={() => Linking.openURL('https://fase0.app/#club')} />
