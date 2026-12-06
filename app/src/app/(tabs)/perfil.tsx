@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
@@ -8,6 +9,7 @@ import { NUCLEO_STATES, levelForXp, nucleoStateIndex, totalXp } from '../../core
 import { fulfilledDays } from '../../core/streaks.ts';
 import { HABITS } from '../../content/habits.ts';
 import { useStore } from '../../state/store.tsx';
+import { authenticate, canUseLock, lockSupported } from '../../services/lock.ts';
 import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
 import { enter } from '../../ui/motion.tsx';
 import { Insignia } from '../../ui/Insignia.tsx';
@@ -20,7 +22,14 @@ const LIKE_LABEL: Record<string, string> = {
 };
 
 export default function Perfil() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, wipeAll } = useStore();
+  const [canLock, setCanLock] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  useEffect(() => { canUseLock().then(setCanLock); }, []);
+  const toggleLock = async () => {
+    if (state.lock) { dispatch({ type: 'setLock', on: false }); return; }
+    if (await authenticate('Activar el bloqueo de fase0')) dispatch({ type: 'setLock', on: true });
+  };
   const p = state.profile;
   const xp = totalXp(state.xp);
   const stage = nucleoStateIndex(xp);
@@ -122,9 +131,25 @@ export default function Perfil() {
 
         <Rule />
         <Label>Privacidad</Label>
-        <Body dim style={{ marginTop: space(2) }}>Tus registros y tu diario se quedan en este teléfono. En esta versión de prueba no se guardan: se borran al cerrar la app.</Body>
-        <Button variant="ghost" label="Borrar todos mis datos" style={{ marginTop: space(3) }}
-          onPress={() => { dispatch({ type: 'reset' }); router.replace('/onboarding'); }} />
+        <Body dim style={{ marginTop: space(2) }}>Tus registros, tu diario y tus impulsos se quedan en este teléfono. Sin cuenta, sin analítica.</Body>
+        <Button variant="ghost" label="Cómo cuidamos tus datos" style={{ marginTop: space(3) }} onPress={() => router.push('/privacidad')} />
+        {lockSupported ? (
+          <>
+            <Body dim style={{ marginTop: space(4) }}>{canLock ? 'Pide Face ID o el código del teléfono al abrir la app.' : 'El bloqueo necesita Face ID o un código activado en este teléfono.'}</Body>
+            <Button variant="ghost" label={state.lock ? 'Bloqueo activado · desactivar' : 'Activar bloqueo'} disabled={!canLock && !state.lock} style={{ marginTop: space(3) }} onPress={toggleLock} />
+          </>
+        ) : (
+          <Body dim style={{ marginTop: space(4), fontSize: 13 }}>El bloqueo con Face ID solo está en la app instalada, no en la vista previa web.</Body>
+        )}
+        {confirmDel ? (
+          <View style={{ marginTop: space(4), gap: space(2) }}>
+            <Body style={{ textAlign: 'center' }}>Se borrará todo de este teléfono y no se puede deshacer.</Body>
+            <Button label="Sí, borrar todo" onPress={async () => { await wipeAll(); router.replace('/onboarding'); }} />
+            <Button variant="ghost" label="Cancelar" onPress={() => setConfirmDel(false)} />
+          </View>
+        ) : (
+          <Button variant="ghost" label="Borrar todos mis datos" style={{ marginTop: space(3) }} onPress={() => setConfirmDel(true)} />
+        )}
 
         <Text style={s.version}>Prototipo v{Constants.expoConfig?.version} · no es una herramienta médica</Text>
       </ScrollView>

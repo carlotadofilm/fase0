@@ -2,7 +2,7 @@
   "expo": {
     "name": "fase0",
     "slug": "fase0",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -37,7 +37,13 @@
         }
       ],
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "fase0 usa Face ID solo si activas el bloqueo, para que nadie más abra tu app."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

@@ -154,3 +154,25 @@ test('días cumplidos: todos en no; un tropiezo no resta los anteriores', () => 
   assert.equal(dayFulfilled({ ...logs }, ['a', 'b'], 'd4'), null);
   assert.equal(fulfilledDays({ ...logs }, ['a', 'b']), 2);
 });
+
+import { MISSIONS } from '../content/missions.ts';
+
+test('30 misiones únicas y varias categorías', () => {
+  assert.equal(MISSIONS.length, 30);
+  assert.equal(new Set(MISSIONS.map((m) => m.id)).size, 30);
+  assert.ok(new Set(MISSIONS.map((m) => m.category)).size >= 6);
+});
+
+test('sustituir misiones: determinista, sin repetir las ya cambiadas', () => {
+  const day = '2026-12-06';
+  const first = pickDailyMissions(day, 's', MISSIONS).map((m) => m.id);
+  assert.deepEqual(first, pickDailyMissions(day, 's', MISSIONS).map((m) => m.id));
+  const swapped: string[] = [];
+  let shown = [...first];
+  for (let i = 0; i < 3; i++) {
+    swapped.push(shown[0]);
+    shown = pickDailyMissions(day, 's', MISSIONS, { exclude: swapped }).map((m) => m.id);
+    assert.equal(shown.length, 3);
+    assert.ok(swapped.every((id) => !shown.includes(id)));
+  }
+});

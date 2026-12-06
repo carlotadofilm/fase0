@@ -143,6 +143,27 @@ export default function Progreso() {
           </View>
         ))}
 
+        {state.urges.length > 0 && (() => {
+          const tally = (key: 'trigger' | 'alt') => {
+            const m: Record<string, number> = {};
+            state.urges.forEach((u) => { const v = u[key]; if (v) m[v] = (m[v] ?? 0) + 1; });
+            return Object.entries(m).sort((a, b) => b[1] - a[1])[0];
+          };
+          const top = tally('trigger');
+          const rated = state.urges.filter((u) => u.alt && u.helped);
+          const best: Record<string, number[]> = {};
+          rated.forEach((u) => { (best[u.alt!] ??= []).push(u.helped!); });
+          const bestAlt = Object.entries(best).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length] as const).sort((a, b) => b[1] - a[1])[0];
+          if (!top && !bestAlt) return null;
+          return (
+            <>
+              <Rule />
+              <Label>Tus impulsos</Label>
+              {top && <Body dim style={{ marginTop: space(2) }}>Lo que más los dispara: {top[0]} ({top[1]} {top[1] === 1 ? 'vez' : 'veces'}).</Body>}
+              {bestAlt && <Body dim style={{ marginTop: space(2) }}>Lo que mejor te ha funcionado: «{bestAlt[0]}» ({bestAlt[1].toFixed(1)} de 5).</Body>}
+            </>
+          );
+        })()}
         <Rule />
         <View style={{ flexDirection: 'row' }}>
           <Big value={totalXp(state.xp)} label="XP total" />

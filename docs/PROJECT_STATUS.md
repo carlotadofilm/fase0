@@ -35,3 +35,11 @@ Con 1 y 3 resueltos: crear repo, mover docs, iniciar Fase 1 (tokens de diseño +
 
 ## Tests
 `cd app && npm test`: 19/19 en verde (05/12, v0.5). `npx tsc --noEmit` sin errores.
+
+## v0.8 (06/12) — los 5 puntos del MVP
+- Persistencia local real (AsyncStorage en el espacio privado de la app; sin cifrado propio todavía, SQLCipher llegará con la build nativa). En la vista previa web puede no persistir.
+- Mayoría de edad confirmada y guardada (`adultConfirmedAt`); camino "Soy menor de 18" sin guardar nada. Borrar datos en dos pasos (`wipeAll`: estado, almacenamiento y avisos).
+- "Tengo un impulso": pausa → desencadenante (opcional) → alternativa → "Ya lo he hecho" → valoración, o valorar más tarde (aviso en Hoy). Resumen "Tus impulsos" en Progreso.
+- Misiones: 30 únicas (test), hasta 3 cambios al día sin repetir.
+- Bloqueo opcional Face ID/código (solo app nativa) y pantalla /privacidad con textos honestos.
+- Pendiente: probar en iPhone vía Expo Go (falta EXPO_TOKEN), cifrado SQLCipher, revisión legal de textos.

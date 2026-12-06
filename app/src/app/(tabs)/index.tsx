@@ -41,7 +41,8 @@ export default function Hoy() {
   const [open, setOpen] = useState(false);
   const phrase = phraseFor(today);
   const morning = state.phraseSeen !== today;
-  const canSwap = swapped.length < 1;
+  const canSwap = swapped.length < 3;
+  const pending = [...state.urges].reverse().find((u) => u.alt && u.helped === undefined);
   const urgesToday = state.urges.filter((u) => localDateKey(new Date(u.at)) === today).length;
 
   const complete = (id: string, amount: number) => {
@@ -125,6 +126,18 @@ export default function Hoy() {
           })}
         </View>
 
+        {pending && (
+          <View style={s.pending}>
+            <Text style={s.pendingText}>Antes hiciste «{pending.alt}». ¿Te sirvió?</Text>
+            <View style={{ flexDirection: 'row', gap: space(2), marginTop: space(2) }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Tap key={n} accessibilityLabel={`${n} de 5`} onPress={() => dispatch({ type: 'rateUrge', at: pending.at, helped: n })} style={s.pendingBtn}>
+                  <Text style={{ color: color.text, fontFamily: font.display, fontSize: 16 }}>{n}</Text>
+                </Tap>
+              ))}
+            </View>
+          </View>
+        )}
         <Tap accessibilityRole="button" onPress={() => router.push('/impulso')} style={s.urge}>
           <Text style={s.urgeText}>Tengo un impulso</Text>
         </Tap>
@@ -234,6 +247,9 @@ const s = StyleSheet.create({
   dotTick: { fontFamily: font.display, fontSize: 14, color: color.onAccent },
   xp: { fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 3 },
   urge: { marginTop: space(5), minHeight: 58, borderRadius: 16, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  pending: { marginTop: space(5), padding: space(4), borderRadius: 16, borderWidth: 1, borderColor: color.line },
+  pendingText: { fontFamily: font.body, fontSize: 14, color: color.text2 },
+  pendingBtn: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   urgeText: { fontFamily: font.display, fontSize: 17, color: color.accent },
   mTitle: { fontFamily: font.display, fontSize: 18, color: color.text, letterSpacing: -0.3 },
   meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
