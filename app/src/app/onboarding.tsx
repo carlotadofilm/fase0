@@ -200,7 +200,7 @@ function Manifesto({ onNext }: { onNext: () => void }) {
         <View style={{ flex: 1, padding: space(6), justifyContent: 'center', gap: space(4) }}>
           <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
           <Text style={s.manifesto}>Esta app es solo para personas adultas.</Text>
-          <Body dim style={{ textAlign: 'center' }}>No hemos guardado nada. Si quieres hablar con alguien, puedes contárselo a una persona de confianza o llamar al 024 (atención a la conducta suicida, gratuita) o al 116 111 (ayuda a menores).</Body>
+          <Body dim style={{ textAlign: 'center' }}>No hemos guardado nada. Si necesitas hablar con alguien, el 116 111 (ayuda a menores) es gratuito.</Body>
         </View>
         <View style={{ padding: space(6), paddingBottom: space(8) }}>
           <Button variant="ghost" label="Volver" onPress={() => setMinor(false)} />
@@ -218,7 +218,7 @@ function Manifesto({ onNext }: { onNext: () => void }) {
           : <Text style={[s.manifesto, { color: 'transparent', marginTop: space(3) }]}>Empieza de 0.</Text>}
       </View>
       <View style={{ padding: space(6), paddingBottom: space(8), opacity: stage === 2 ? 1 : 0 }} pointerEvents={stage === 2 ? 'auto' : 'none'}>
-        <Body dim style={{ fontSize: 13, marginBottom: space(4) }}>Para personas adultas. No es una herramienta médica ni psicológica. Tus datos se quedan en este teléfono.</Body>
+        <Body dim style={{ fontSize: 13, marginBottom: space(4) }}>Solo para adultos. No es una herramienta médica.</Body>
         <Button label="Tengo 18 años o más" onPress={onNext} disabled={stage < 2} />
         <Tap onPress={() => setMinor(true)} style={{ alignSelf: 'center', padding: space(3) }}>
           <Text style={{ color: color.text2, fontFamily: font.body, fontSize: 14, textDecorationLine: 'underline' }}>Soy menor de 18</Text>

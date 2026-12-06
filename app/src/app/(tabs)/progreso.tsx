@@ -66,7 +66,7 @@ export default function Progreso() {
             );
           })}
         </Animated.View>
-        <Body dim style={{ fontSize: 14 }}>Faltan {next - days} {next - days === 1 ? 'día' : 'días'} para el hito del día {next}. El camino no se acaba: después del año, un hito cada 100 días.</Body>
+        <Body dim style={{ fontSize: 14 }}>Faltan {next - days} {next - days === 1 ? 'día' : 'días'} para el día {next}.</Body>
 
         <Rule />
         <Label>{pro ? 'Últimas 5 semanas' : 'Últimas 2 semanas'}</Label>
@@ -132,7 +132,7 @@ export default function Progreso() {
         <Rule />
         <Label>Diario</Label>
         {entries.length === 0 ? (
-          <Body dim style={{ marginTop: space(3) }}>Aún no hay entradas. Escribe desde "Cierre del día" en Hoy.</Body>
+          <Body dim style={{ marginTop: space(3) }}>Aún no hay entradas.</Body>
         ) : entries.map(([d, e]) => (
           <View key={d} style={s.entry}>
             <Text style={s.entryDate}>{new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</Text>

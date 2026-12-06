@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { STAGES, milestones, nextMilestone, stageIndex } from '../../core/milestones.ts';
 import { NUCLEO_STATES, nucleoStateIndex, totalXp } from '../../core/progress.ts';
 import { NUCLEO_TEXT } from '../../content/nucleo.ts';
-import { Insignia } from '../../ui/Insignia.tsx';
+import { BadgeCard } from '../../ui/BadgeCard.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
 import { fulfilledDays } from '../../core/streaks.ts';
 import { useStore } from '../../state/store.tsx';
@@ -36,7 +36,7 @@ export default function Fases() {
         <View style={{ paddingHorizontal: space(6), paddingTop: space(2) }}>
           <Animated.View entering={enter(0)}><Label>Fases del NÚCLEO</Label></Animated.View>
           <Animated.View entering={enter(1)}><Title size="l" style={{ marginTop: space(3) }}>Tu NÚCLEO{'\n'}evoluciona contigo.</Title></Animated.View>
-          <Body dim style={{ marginTop: space(2) }}>Cada estado se gana con experiencia. Desliza para ver los ocho.</Body>
+          <Body dim style={{ marginTop: space(2) }}>Desliza para ver los ocho.</Body>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + gap} decelerationRate="fast"
@@ -72,7 +72,7 @@ export default function Fases() {
 
           <Rule />
           <Label>Etapas del camino</Label>
-          <Body dim style={{ fontSize: 14, marginTop: space(2) }}>Avanzan con tus días cumpliendo. No hay final: la última se cuida, no se termina.</Body>
+          <Body dim style={{ fontSize: 14, marginTop: space(2) }}>No hay final: la última se cuida.</Body>
           <View style={s.stages}>
             {STAGES.map((st, i) => (
               <View key={st.name} style={[s.stage, i === stage && { borderColor: color.accent }]}>
@@ -84,18 +84,18 @@ export default function Fases() {
 
           <Rule />
           <Label>Insignias</Label>
-        <Body dim style={{ fontSize: 14, marginTop: space(2) }}>Cada hito de días cumplidos revela una insignia. Las demás siguen ocultas hasta que llegues.</Body>
+        <Body dim style={{ fontSize: 14, marginTop: space(2) }}>Toca una para ver cómo se consigue.</Body>
         <View style={s.badges}>
           {ms.slice(0, 18).map((m, i) => {
             const on = days >= m, isNext = m === next;
             return (
-              <Animated.View key={m} entering={enter(i * 0.3)} style={s.badge}>
-                <Insignia days={m} state={on ? 'on' : isNext ? 'next' : 'hidden'} size={badgeW} />
-              </Animated.View>
+              <View key={m} style={s.badge}>
+                <BadgeCard days={m} index={i} size={badgeW} currentDays={days} state={on ? 'on' : isNext ? 'next' : 'hidden'} />
+              </View>
             );
           })}
         </View>
-        <Body dim style={{ fontSize: 13, marginTop: space(3) }}>Después del día 365, un hito nuevo cada 100 días.</Body>
+        <Body dim style={{ fontSize: 13, marginTop: space(3) }}>Tras el día 365, una nueva cada 100.</Body>
         </View>
       </ScrollView>
     </SafeAreaView>

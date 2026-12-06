@@ -12,7 +12,7 @@ import { useStore } from '../../state/store.tsx';
 import { authenticate, canUseLock, lockSupported } from '../../services/lock.ts';
 import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
 import { enter } from '../../ui/motion.tsx';
-import { Insignia } from '../../ui/Insignia.tsx';
+import { BadgeCard } from '../../ui/BadgeCard.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
 import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
 
@@ -81,8 +81,8 @@ export default function Perfil() {
         <Rule />
         <Label>Insignias</Label>
         <View style={s.pills}>
-          {reached.length === 0 ? <Body dim>El primero llega con tu primer día cumplido.</Body> : reached.map((m) => (
-            <Insignia key={m} days={m} size={84} />
+          {reached.length === 0 ? <Body dim>La primera llega con tu primer día.</Body> : reached.map((m, i) => (
+            <BadgeCard key={m} days={m} index={i} size={84} currentDays={days} state="on" />
           ))}
         </View>
 
@@ -99,8 +99,8 @@ export default function Perfil() {
         <Label>Avisos</Label>
         <Body dim style={{ marginTop: space(2) }}>
           {state.reminders.enabled
-            ? `Activados. Máximo ${state.reminders.maxPerDay} al día, en silencio de ${state.reminders.quietFrom} a ${state.reminders.quietTo}. Nunca nombran tus hábitos.`
-            : 'Desactivados. Puedes activarlos desde Hoy.'}
+            ? `Activados · máx. ${state.reminders.maxPerDay} al día · silencio ${state.reminders.quietFrom}–${state.reminders.quietTo}.`
+            : 'Desactivados.'}
         </Body>
         {state.reminders.enabled && (
           <View style={{ flexDirection: 'row', gap: space(2), marginTop: space(3) }}>
@@ -116,34 +116,34 @@ export default function Perfil() {
 
         <Rule />
         <Label>Tu plan</Label>
-        <Body dim style={{ marginTop: space(2) }}>{state.plan === 'pro' ? 'PRO activo (simulación): hasta 3 hábitos a la vez y estadísticas completas.' : 'Gratis: seguimiento diario, 1 hábito a la vez, NÚCLEO, diario, avisos y "Tengo un impulso".'}</Body>
+        <Body dim style={{ marginTop: space(2) }}>{state.plan === 'pro' ? 'PRO activo (simulación).' : 'Gratis · 1 hábito a la vez.'}</Body>
         <Button variant={state.plan === 'pro' ? 'ghost' : 'primary'} label={state.plan === 'pro' ? 'Ver mi plan' : 'Ver fase0 PRO'} style={{ marginTop: space(3) }} onPress={() => router.push('/paywall?reason=profile')} />
 
         <Rule />
         <Label>Círculo de amigos · vista previa</Label>
-        <Body dim style={{ marginTop: space(2) }}>Compara tus días cumpliendo con los de tus amigos sin revelar qué hábito trabaja cada uno. Mira cómo sería.</Body>
+        <Body dim style={{ marginTop: space(2) }}>Compara tus días con los de tus amigos, sin revelar tus hábitos.</Body>
         <Button variant="ghost" label="Ver el círculo" style={{ marginTop: space(3) }} onPress={() => router.push('/circulo')} />
 
         <Rule />
         <Label>Club · en preparación</Label>
-        <Body dim style={{ marginTop: space(2) }}>Personas que usan fase0 y quedan, conversan y se proponen objetivos juntas. Llegará después de la app.</Body>
+        <Body dim style={{ marginTop: space(2) }}>Personas, rituales y quedadas. Llegará después de la app.</Body>
         <Button variant="ghost" label="Quiero enterarme" style={{ marginTop: space(3) }} onPress={() => Linking.openURL('https://fase0.app/#club')} />
 
         <Rule />
         <Label>Privacidad</Label>
-        <Body dim style={{ marginTop: space(2) }}>Tus registros, tu diario y tus impulsos se quedan en este teléfono. Sin cuenta, sin analítica.</Body>
+        <Body dim style={{ marginTop: space(2) }}>Todo se queda en este teléfono.</Body>
         <Button variant="ghost" label="Cómo cuidamos tus datos" style={{ marginTop: space(3) }} onPress={() => router.push('/privacidad')} />
         {lockSupported ? (
           <>
-            <Body dim style={{ marginTop: space(4) }}>{canLock ? 'Pide Face ID o el código del teléfono al abrir la app.' : 'El bloqueo necesita Face ID o un código activado en este teléfono.'}</Body>
+            <Body dim style={{ marginTop: space(4) }}>{canLock ? 'Face ID o código al abrir.' : 'Necesita Face ID o código en el teléfono.'}</Body>
             <Button variant="ghost" label={state.lock ? 'Bloqueo activado · desactivar' : 'Activar bloqueo'} disabled={!canLock && !state.lock} style={{ marginTop: space(3) }} onPress={toggleLock} />
           </>
         ) : (
-          <Body dim style={{ marginTop: space(4), fontSize: 13 }}>El bloqueo con Face ID solo está en la app instalada, no en la vista previa web.</Body>
+          <Body dim style={{ marginTop: space(4), fontSize: 13 }}>Bloqueo solo en la app instalada.</Body>
         )}
         {confirmDel ? (
           <View style={{ marginTop: space(4), gap: space(2) }}>
-            <Body style={{ textAlign: 'center' }}>Se borrará todo de este teléfono y no se puede deshacer.</Body>
+            <Body style={{ textAlign: 'center' }}>Se borra todo. No se puede deshacer.</Body>
             <Button label="Sí, borrar todo" onPress={async () => { await wipeAll(); router.replace('/onboarding'); }} />
             <Button variant="ghost" label="Cancelar" onPress={() => setConfirmDel(false)} />
           </View>

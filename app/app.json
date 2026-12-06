@@ -2,7 +2,7 @@
   "expo": {
     "name": "fase0",
     "slug": "fase0",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -38,6 +38,15 @@
       ],
       "expo-font",
       "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#101110"
+        }
+      ],
       [
         "expo-local-authentication",
         {

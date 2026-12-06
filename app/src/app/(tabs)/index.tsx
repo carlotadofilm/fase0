@@ -39,6 +39,7 @@ export default function Hoy() {
   const next = nextMilestone(days);
   const earned = prev > state.milestoneSeen && prev > 0 ? prev : null;
   const [open, setOpen] = useState(false);
+  const [openDetail, setOpenDetail] = useState<string | null>(null);
   const phrase = phraseFor(today);
   const morning = state.phraseSeen !== today;
   const canSwap = swapped.length < 3;
@@ -96,8 +97,8 @@ export default function Hoy() {
               <Animated.View key={m.id} entering={enter(i + 2)} style={s.mission}>
                 <HoldCheck done={isDone} label={`Marcar hecha: ${m.title}`} onConfirm={() => complete(m.id, m.xp)} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text>
-                  {!isDone && <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>}
+                  <Tap onPress={() => setOpenDetail((d) => (d === m.id ? null : m.id))} hitSlop={6}><Text style={[s.mTitle, isDone && { color: color.text2, textDecorationLine: 'line-through' }]}>{m.title}</Text></Tap>
+                  {!isDone && openDetail === m.id && <Body dim style={{ fontSize: 14 }}>{m.detail}</Body>}
                   <Text style={s.meta}>{m.category} · {m.minutes} min</Text>
                   {!isDone && (plans[m.id] && openPlan !== m.id ? (
                     <Tap onPress={() => setOpenPlan(m.id)} hitSlop={8}><Text style={s.plan}>↳ Cuando sea {plans[m.id]}</Text></Tap>
@@ -190,11 +191,11 @@ export default function Hoy() {
         <Label>Avisos de hoy</Label>
         {!state.reminders.enabled ? (
           <View style={{ marginTop: space(3) }}>
-            <Body dim>Te avisamos en el momento que elijas para cada misión y por la noche para el registro. Máximo 3 al día, sin sonido y sin nombrar tus hábitos.</Body>
+            <Body dim>Un aviso discreto por misión. Máximo 3 al día.</Body>
             <Button variant="ghost" label="Activar avisos" onPress={enableReminders} style={{ marginTop: space(3) }} />
           </View>
         ) : reminders.length === 0 ? (
-          <Body dim style={{ marginTop: space(3) }}>Nada pendiente. Elige "¿Cuándo la harás?" en una misión para programar su aviso.</Body>
+          <Body dim style={{ marginTop: space(3) }}>Nada pendiente.</Body>
         ) : reminders.map((r, i) => (
           <Animated.View key={r.id} entering={enter(i)} style={s.reminder}>
             <Text style={s.time}>{r.time}</Text>
@@ -205,7 +206,7 @@ export default function Hoy() {
           </Animated.View>
         ))}
         {state.reminders.enabled && !nativeNotifications && (
-          <Body dim style={{ fontSize: 12, marginTop: space(3) }}>Vista previa: aquí ves lo que se programaría. En la app instalada llegarán como notificación.</Body>
+          <Body dim style={{ fontSize: 12, marginTop: space(3) }}>Vista previa.</Body>
         )}
       </ScrollView>
 

@@ -37,27 +37,48 @@ function Gate({ children }: { children: React.ReactNode }) {
   const wants = lockSupported && state.lock;
   const [locked, setLocked] = useState(true);
   const busy = useRef(false);
+  const lockedRef = useRef(true);
+  const leftAt = useRef(0);
+  lockedRef.current = locked;
   const unlock = async () => {
-    if (busy.current) return;
+    if (busy.current || !lockedRef.current) return;
     busy.current = true;
     const ok = await authenticate();
-    busy.current = false;
+    setTimeout(() => { busy.current = false; }, 800);
     if (ok) setLocked(false);
   };
   useEffect(() => { if (hydrated && wants && locked) unlock(); }, [hydrated, wants]);
   useEffect(() => {
     if (!wants) return;
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'background') setLocked(true); else if (st === 'active') unlock(); });
+    // Solo se bloquea tras estar en segundo plano de verdad (no cuando sale el aviso de Face ID).
+    const sub = AppState.addEventListener('change', (st) => {
+      if (busy.current) return;
+      if (st === 'background') leftAt.current = Date.now();
+      else if (st === 'active' && leftAt.current && Date.now() - leftAt.current > 20000) { leftAt.current = 0; setLocked(true); setTimeout(unlock, 50); }
+      else if (st === 'active') leftAt.current = 0;
+    });
     return () => sub.remove();
   }, [wants]);
-  if (!hydrated) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  useEffect(() => { if (!wants) setLocked(false); else if (!hydrated) setLocked(true); }, [wants]);
+  if (!hydrated) return <Splash />;
   if (wants && locked) {
     return (
-      <View style={{ flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center', padding: space(6), gap: space(4) }}>
-        <Text style={{ fontFamily: font.display, fontSize: 44, letterSpacing: -2, color: color.text }}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
+      <View style={{ flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center', padding: space(6), gap: space(8) }}>
+        <Logo />
         <Button label="Desbloquear" onPress={unlock} />
       </View>
     );
   }
   return <>{children}</>;
+}
+
+/** Logo f0: la f en blanco, el 0 en verde. */
+function Logo({ size = 72 }: { size?: number }) {
+  return (
+    <Text style={{ fontFamily: font.display, fontSize: size, letterSpacing: -size / 18, color: color.text }}>f<Text style={{ color: color.accent }}>0</Text></Text>
+  );
+}
+
+function Splash() {
+  return <View style={{ flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center' }}><Logo size={88} /></View>;
 }
