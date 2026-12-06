@@ -11,9 +11,11 @@ import { fulfilledDays } from '../../core/streaks.ts';
 import { useStore } from '../../state/store.tsx';
 import { AlignContext, Body, Label, Rule, Title } from '../../ui/kit.tsx';
 import { ProgressBar, enter } from '../../ui/motion.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+import { color, font, space } from '../../ui/theme.ts';
+import { useTabInset } from '../../ui/useTabInset.ts';
 
 export default function Fases() {
+  const tabInset = useTabInset();
   const { state } = useStore();
   const { width } = useWindowDimensions();
   const days = fulfilledDays(state.logs, state.activeHabits);
@@ -32,7 +34,7 @@ export default function Fases() {
   return (
     <AlignContext.Provider value="left">
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: TAB_SPACE }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: tabInset }}>
         <View style={{ paddingHorizontal: space(6), paddingTop: space(2) }}>
           <Animated.View entering={enter(0)}><Label>Fases del NÚCLEO</Label></Animated.View>
           <Animated.View entering={enter(1)}><Title size="l" style={{ marginTop: space(3) }}>Tu NÚCLEO{'\n'}evoluciona contigo.</Title></Animated.View>

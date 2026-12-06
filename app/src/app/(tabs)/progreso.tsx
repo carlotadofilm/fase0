@@ -9,13 +9,16 @@ import { currentStreak, dayFulfilled, fulfilledDays } from '../../core/streaks.t
 import { HABITS } from '../../content/habits.ts';
 import { MOODS } from '../../content/moods.ts';
 import { useStore } from '../../state/store.tsx';
+import { remainingDays, shortDay } from '../../core/text.ts';
 import { Big, Body, Label, Rule, Title } from '../../ui/kit.tsx';
 import { Tap, enter } from '../../ui/motion.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+import { color, font, space } from '../../ui/theme.ts';
+import { useTabInset } from '../../ui/useTabInset.ts';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 export default function Progreso() {
+  const tabInset = useTabInset();
   const { state } = useStore();
   const pro = state.plan === 'pro';
   const today = localDateKey(new Date());
@@ -45,7 +48,7 @@ export default function Progreso() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
+      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: tabInset }}>
         <Animated.View entering={enter(0)}><Label>Progreso</Label></Animated.View>
         <Animated.View entering={enter(1)} style={{ alignItems: 'center', marginTop: space(2) }}>
           <Text style={s.huge}>{days}</Text>
@@ -66,7 +69,7 @@ export default function Progreso() {
             );
           })}
         </Animated.View>
-        <Body dim style={{ fontSize: 14 }}>Faltan {next - days} {next - days === 1 ? 'día' : 'días'} para el día {next}.</Body>
+        <Body dim style={{ fontSize: 14 }}>{days === 0 ? 'Tu primer día cumplido aparecerá con tu primer registro.' : `${remainingDays(next - days)} para llegar a ${next} días.`}</Body>
 
         <Rule />
         <Label>{pro ? 'Últimas 5 semanas' : 'Últimas 2 semanas'}</Label>
@@ -116,8 +119,8 @@ export default function Progreso() {
                 {counts.map((c, i) => (
                   <View key={i} style={{ flex: 1, alignItems: 'center', gap: space(1) }}>
                     <Text style={s.barN}>{c}</Text>
-                    <View style={s.barTrack}><View style={[s.barFill, { height: `${(c / max) * 100}%` }, i === 5 && { backgroundColor: color.text }]} /></View>
-                    <Text style={s.barL}>{i === 5 ? 'Esta' : `−${5 - i}`}</Text>
+                    <View style={s.barTrack}>{c > 0 ? <View style={[s.barFill, { height: `${(c / max) * 100}%` }, i === 5 && { backgroundColor: color.text }]} /> : <View style={s.barZero} />}</View>
+                    <Text style={s.barL}>{shortDay(weeks[i])}</Text>
                   </View>
                 ))}
               </View>
@@ -212,8 +215,9 @@ const s = StyleSheet.create({
   habitGoal: { textAlign: 'center', fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
   bars: { flexDirection: 'row', gap: space(2), height: 130, marginTop: space(5), marginBottom: space(2) },
   barN: { fontFamily: font.displayMedium, fontSize: 12, color: color.text2 },
-  barTrack: { flex: 1, width: '70%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: color.surface, overflow: 'hidden' },
-  barFill: { width: '100%', backgroundColor: color.text2, borderRadius: 6 },
+  barTrack: { flex: 1, width: '70%', justifyContent: 'flex-end' },
+  barZero: { width: '100%', height: 2, borderRadius: 1, backgroundColor: color.line },
+  barFill: { width: '100%', backgroundColor: color.text2, borderRadius: 4 },
   barL: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2 },
   entry: { alignItems: 'center', gap: space(1), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   entryDate: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, color: color.text2, textTransform: 'uppercase', letterSpacing: 0.5 },

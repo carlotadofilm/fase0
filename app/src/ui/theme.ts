@@ -16,4 +16,13 @@ export const font = {
 };
 
 export const space = (n: number) => n * 4;
-export const TAB_SPACE = 128; // espacio libre bajo la barra de pestañas flotante
+
+/** Radios y medidas comunes. Una sola fuente para todas las pantallas. */
+export const radius = { control: 16, card: 20, pill: 999 };
+export const size = { button: 52, row: 52, touch: 44, margin: 20, tabBar: 58 };
+export const type = {
+  screen: { fontFamily: font.display, fontSize: 32, letterSpacing: -1.2 },
+  section: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.5 },
+  body: { fontFamily: font.body, fontSize: 16, lineHeight: 24 },
+  small: { fontFamily: font.body, fontSize: 13, lineHeight: 18 },
+} as const;

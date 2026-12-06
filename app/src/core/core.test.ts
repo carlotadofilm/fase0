@@ -176,3 +176,11 @@ test('sustituir misiones: determinista, sin repetir las ya cambiadas', () => {
     assert.ok(swapped.every((id) => !shown.includes(id)));
   }
 });
+
+test('textos: plural correcto y fechas cortas', async () => {
+  const { remainingDays, plural, shortDay } = await import('./text.ts');
+  assert.equal(remainingDays(1), 'Falta 1 día');
+  assert.equal(remainingDays(7), 'Faltan 7 días');
+  assert.equal(plural(1, 'día', 'días'), '1 día');
+  assert.equal(shortDay('2026-11-30'), '30 nov');
+});

@@ -1,64 +1,44 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useStore } from '../../state/store.tsx';
-import { color, font, space } from '../../ui/theme.ts';
+import { color, font, size, space } from '../../ui/theme.ts';
+import { useTabBarBottom } from '../../ui/useTabInset.ts';
 
-const LEFT = space(4), PAD = space(1.5), GAP = 0;
+const ICONS: Record<string, string> = {
+  index: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  fases: 'M4 19h5v-5h5V9h6',
+  progreso: 'M6 19v-7M12 19V5M18 19v-10',
+  perfil: 'M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5',
+};
 
-// Barra flotante. La píldora verde se desliza a la pestaña activa; se puede arrastrar el dedo por la barra
-// para cambiar de pestaña, con una vibración ligera en cada cambio y un rebote sutil al tocar.
-function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
-  const reduce = useReducedMotion();
-  const [w, setW] = useState(0);
-  const n = state.routes.length;
-  const tabW = w > 0 ? (w - PAD * 2) / n : 0;
-  const x = useSharedValue(0);
-  const sc = useSharedValue(1);
-  const hover = useRef(state.index);
-  useEffect(() => {
-    hover.current = state.index;
-    x.value = reduce ? state.index * tabW : withTiming(state.index * tabW, { duration: 260, easing: Easing.out(Easing.cubic) });
-  }, [state.index, tabW]);
-  const pill = useAnimatedStyle(() => ({ width: tabW - GAP, transform: [{ translateX: x.value }, { scale: sc.value }] }));
-
-  const indexAt = (pageX: number) => Math.max(0, Math.min(n - 1, Math.floor((pageX - LEFT - PAD) / Math.max(1, tabW))));
-  const go = (i: number) => {
-    if (i === hover.current) return;
-    hover.current = i;
-    Haptics.selectionAsync().catch(() => {});
-    navigateToTab(state.routes[i].key);
-  };
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e) => {
-      if (!reduce) sc.value = withSequence(withTiming(0.94, { duration: 90 }), withTiming(1, { duration: 200 }));
-      const i = indexAt(e.nativeEvent.pageX);
-      if (i === hover.current) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      go(i);
-    },
-    onPanResponderMove: (e) => go(indexAt(e.nativeEvent.pageX)),
-  }), [tabW, n, state.routes, reduce]);
-
+function TabIcon({ name, tint }: { name: string; tint: string }) {
   return (
-    <View style={[s.wrap, { bottom: Math.max(insets.bottom, 12) + 8 }]} accessibilityRole="tablist"
-      onLayout={(e) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers}>
-      {tabW > 0 && <Animated.View pointerEvents="none" style={[s.pill, pill]} />}
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={tint} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <Path d={ICONS[name] ?? ICONS.index} />
+    </Svg>
+  );
+}
+
+// Barra flotante compacta: superficie oscura, borde fino; la pestaña activa en verde con una superficie apenas más clara.
+function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
+  const bottom = useTabBarBottom();
+  return (
+    <View style={[s.wrap, { bottom }]} accessibilityRole="tablist">
       {state.routes.map((route, i) => {
         const focused = state.index === i;
         const label = (descriptors[route.key].options.title ?? route.name) as string;
+        const tint = focused ? color.accent : color.text2;
         return (
-          <View key={route.key} accessible accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}
-            onAccessibilityTap={() => navigateToTab(route.key)} style={s.tab}>
-            <Text style={[s.label, focused && { color: color.onAccent }]}>{label}</Text>
-          </View>
+          <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}
+            onPress={() => { if (!focused) { Haptics.selectionAsync().catch(() => {}); navigateToTab(route.key); } }}
+            style={[s.tab, focused && s.tabOn]}>
+            <TabIcon name={route.name} tint={tint} />
+            <Text style={[s.label, { color: tint }]}>{label}</Text>
+          </Pressable>
         );
       })}
     </View>
@@ -80,11 +60,10 @@ export default function TabsLayout() {
 
 const s = StyleSheet.create({
   wrap: {
-    position: 'absolute', left: space(4), right: space(4), flexDirection: 'row', padding: PAD,
-    backgroundColor: 'rgba(28,32,29,0.96)', borderRadius: 28, borderWidth: 1, borderColor: color.line,
-    shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 20, shadowOffset: { width: 0, height: 8 },
+    position: 'absolute', left: space(5), right: space(5), height: size.tabBar, flexDirection: 'row', padding: 4, gap: 2,
+    backgroundColor: color.surface, borderRadius: 29, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line,
   },
-  tab: { flex: 1, minHeight: 56, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  pill: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: 22, backgroundColor: color.accent },
-  label: { fontFamily: font.display, fontSize: 16, letterSpacing: -0.2, color: color.text },
+  tab: { flex: 1, borderRadius: 25, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabOn: { backgroundColor: '#262B27' },
+  label: { fontFamily: font.bodyMedium, fontSize: 11 },
 });

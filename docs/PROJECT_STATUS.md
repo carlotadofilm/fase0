@@ -43,3 +43,6 @@ Con 1 y 3 resueltos: crear repo, mover docs, iniciar Fase 1 (tokens de diseño +
 - Misiones: 30 únicas (test), hasta 3 cambios al día sin repetir.
 - Bloqueo opcional Face ID/código (solo app nativa) y pantalla /privacidad con textos honestos.
 - Pendiente: probar en iPhone vía Expo Go (falta EXPO_TOKEN), cifrado SQLCipher, revisión legal de textos.
+
+## UI 2.0 (hilo "Rediseñar la UI/UX de la app 2.0")
+Propuesta aprobada 06/12 (artifact MzByKbwPGLCxEWUmKW8ouW). Bloque 1 hecho: tokens, barra flotante nueva, safe areas con hook, botón "Tengo un impulso" fijo en Hoy, plurales (core/text.ts, 22 tests en verde), barras de Progreso sin pista y con fechas. Siguiente: bloque 2 (datos v2, objetivos por hábito).

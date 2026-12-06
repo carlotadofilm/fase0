@@ -19,9 +19,12 @@ import { HoldCheck, ProgressBar, Tap, XpBurst, enter } from '../../ui/motion.tsx
 import { Toast } from '../../ui/Toast.tsx';
 import { Typewriter } from '../../ui/Typewriter.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+import { color, font, size, space } from '../../ui/theme.ts';
+import { useTabBarBottom, useTabInset } from '../../ui/useTabInset.ts';
 
 export default function Hoy() {
+  const tabInset = useTabInset() + size.touch + 16; // deja sitio al botón fijo de impulso
+  const tabBottom = useTabBarBottom();
   const { state, dispatch } = useStore();
   const today = localDateKey(new Date());
   const xp = totalXp(state.xp);
@@ -69,11 +72,11 @@ export default function Hoy() {
   return (
     <AlignContext.Provider value="left">
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
+      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: tabInset }}>
         {/* Cabecera y NÚCLEO, como en la web */}
         <Animated.View entering={enter(0)} style={s.head}>
           <Text style={s.hoy}>Hoy</Text>
-          <Text style={s.hello}>Día {days} · Fase {String(stageIndex(days)).padStart(2, '0')}</Text>
+          <Text style={s.hello}>{days === 0 ? 'Primer día' : `Día ${days}`} · Fase {stageIndex(days) + 1}</Text>
         </Animated.View>
         <Animated.View entering={enter(1)}>
           <Text style={s.greet}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
@@ -139,9 +142,6 @@ export default function Hoy() {
             </View>
           </View>
         )}
-        <Tap accessibilityRole="button" onPress={() => router.push('/impulso')} style={s.urge}>
-          <Text style={s.urgeText}>Tengo un impulso</Text>
-        </Tap>
         <Button variant="ghost" label={state.journal[today] ? 'Diario de hoy ✓' : 'Escribir en mi diario'} onPress={() => router.push('/diario')} style={{ marginTop: space(3) }} />
 
         <Rule />
@@ -210,6 +210,11 @@ export default function Hoy() {
         )}
       </ScrollView>
 
+      <Tap accessibilityRole="button" accessibilityLabel="Tengo un impulso" onPress={() => router.push('/impulso')} style={[s.urgeDock, { bottom: tabBottom + size.tabBar + 12 }]}>
+        <View style={s.urgeDot} />
+        <Text style={s.urgeText}>Tengo un impulso</Text>
+      </Tap>
+
       {earned && !morning && !open && (
         <Toast days={earned} title="Insignia desbloqueada" body={`${earned} ${earned === 1 ? 'día' : 'días'} cumpliendo`}
           onPress={() => setOpen(true)} onDone={() => dispatch({ type: 'seeMilestone', n: earned })} />
@@ -247,11 +252,12 @@ const s = StyleSheet.create({
   dotOn: { backgroundColor: color.accent, borderColor: color.accent },
   dotTick: { fontFamily: font.display, fontSize: 14, color: color.onAccent },
   xp: { fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 3 },
-  urge: { marginTop: space(5), minHeight: 58, borderRadius: 16, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  urgeDock: { position: 'absolute', left: space(5), height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  urgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.accent },
   pending: { marginTop: space(5), padding: space(4), borderRadius: 16, borderWidth: 1, borderColor: color.line },
   pendingText: { fontFamily: font.body, fontSize: 14, color: color.text2 },
   pendingBtn: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
-  urgeText: { fontFamily: font.display, fontSize: 17, color: color.accent },
+  urgeText: { fontFamily: font.bodyMedium, fontSize: 14, color: color.accent },
   mTitle: { fontFamily: font.display, fontSize: 18, color: color.text, letterSpacing: -0.3 },
   meta: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, textTransform: 'uppercase', letterSpacing: 1, marginTop: space(1) },
   swap: { fontFamily: font.body, fontSize: 13, color: color.text2, textDecorationLine: 'underline', paddingVertical: space(1) },
