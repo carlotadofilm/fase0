@@ -172,6 +172,7 @@ export default function Hoy() {
           <Typewriter text={phrase} style={s.morningText} delay={400} speed={40} />
           <View style={{ alignSelf: 'stretch', marginTop: space(12) }}>
             <Button label="Empezar el día" onPress={() => dispatch({ type: 'seePhrase', day: today })} />
+            <Button variant="ghost" label="Tengo un impulso" onPress={() => router.push('/impulso')} style={{ marginTop: space(2) }} />
           </View>
         </Animated.View>
       )}

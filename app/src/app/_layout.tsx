@@ -24,6 +24,7 @@ export default function RootLayout() {
         <Stack.Screen name="registro" />
         <Stack.Screen name="diario" />
         <Stack.Screen name="entrada" />
+        <Stack.Screen name="dia" />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="privacidad" options={{ presentation: 'modal' }} />
       </Stack>

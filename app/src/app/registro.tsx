@@ -1,6 +1,7 @@
 // Registro diario por hábito: cada uno con su unidad (veces, minutos o sí/no) y su objetivo.
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { addDays, localDateKey } from '../core/dates.ts';
 import { amountOn, describeGoal, goalAt, meets, unitOf } from '../core/goals.ts';
@@ -12,12 +13,13 @@ import { Icon } from '../ui/Icon.tsx';
 import { Tap } from '../ui/motion.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
 
-const BACK_DAYS = 7;
+const BACK_DAYS = 90;
 
 export default function Registro() {
   const { state } = useStore();
   const today = localDateKey(new Date());
-  const [day, setDay] = useState(today);
+  const { day: dayParam } = useLocalSearchParams<{ day?: string }>();
+  const [day, setDay] = useState(dayParam && dayParam <= today ? dayParam : today);
   const idx = Math.round((Date.parse(today) - Date.parse(day)) / 86400000);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>

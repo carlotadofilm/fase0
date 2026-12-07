@@ -12,3 +12,6 @@ export function shortDay(key: string): string {
   const [, m, d] = key.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]}`;
 }
+
+/** Primera letra en mayúscula (sin tocar «de», «del»…). */
+export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
