@@ -17,8 +17,13 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="impulso" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="diario" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="impulso" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="silencio" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="mision" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="nucleo" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="registro" />
+        <Stack.Screen name="diario" />
+        <Stack.Screen name="entrada" />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="privacidad" options={{ presentation: 'modal' }} />
       </Stack>

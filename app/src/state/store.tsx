@@ -6,6 +6,8 @@ import { localDateKey } from '../core/dates.ts';
 import type { HabitLog, DayValue } from '../core/streaks.ts';
 import type { XpEvent } from '../core/progress.ts';
 import { EMPTY_PROFILE, type Profile } from '../core/profile.ts';
+import { SCHEMA, migrateSaved } from '../core/migrate.ts';
+import { defaultGoal, goalAt, meets, unitOf, withGoal, type GoalKind, type HabitGoal } from '../core/goals.ts';
 import { DEFAULT_REMINDERS, type Anchor, type ReminderSettings } from '../core/reminders.ts';
 
 export type Urge = { at: string; habitId: string; trigger?: string; alt?: string; helped?: number };
@@ -29,6 +31,9 @@ type State = {
   phraseSeen: string; // último día en que se vio la frase de la mañana
   plan: 'free' | 'pro'; // en la prueba, PRO es una simulación sin cobro
   paywallSeen: { start: boolean; milestone: boolean };
+  schema: number;
+  goals: Record<string, HabitGoal[]>; // hábito -> historial de objetivos
+  amounts: Record<string, Record<string, number>>; // hábito -> fecha -> cantidad real (veces o minutos)
 };
 
 type Action =
@@ -49,15 +54,21 @@ type Action =
   | { type: 'seePaywall'; kind: 'start' | 'milestone' }
   | { type: 'planMission'; id: string; day: string; anchor: Anchor | null }
   | { type: 'setReminders'; patch: Partial<ReminderSettings> }
+  | { type: 'deleteJournal'; day: string }
+  | { type: 'logAmount'; habitId: string; day: string; amount: number }
+  | { type: 'setGoal'; habitId: string; kind: GoalKind; limit: number; from: string }
+  | { type: 'undoMission'; id: string; day: string }
   | { type: 'reset' };
 
-const initial: State = { adultConfirmedAt: null, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false } };
+const initial: State = { adultConfirmedAt: null, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false }, schema: SCHEMA, goals: {}, amounts: {} };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'finishOnboarding': {
       const today = localDateKey(new Date());
-      return { ...s, onboarded: true, profile: a.profile, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, s.habitStart[h] ?? today])) };
+      const goals = { ...s.goals };
+      for (const h of a.habits) if (!goals[h]?.length) goals[h] = [defaultGoal(h, a.profile.goals[h], today)];
+      return { ...s, goals, onboarded: true, profile: a.profile, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, s.habitStart[h] ?? today])) };
     }
     case 'editProfile': {
       return { ...s, onboarded: false };
@@ -68,10 +79,27 @@ function reducer(s: State, a: Action): State {
       else delete counts[a.habitId][a.day];
       return { ...s, counts, logs: { ...s.logs, [a.habitId]: { ...s.logs[a.habitId], [a.day]: a.value } } };
     }
+    case 'logAmount': {
+      const g = goalAt(s.goals[a.habitId], a.day);
+      const amount = Math.max(0, Math.min(1440, Math.round(a.amount)));
+      const ok = g ? meets(g.kind, g.limit, amount) : amount === 0;
+      const counts = { ...s.counts, [a.habitId]: { ...s.counts[a.habitId] } };
+      if (!ok && unitOf(a.habitId) === 'veces') counts[a.habitId][a.day] = Math.max(1, amount); else delete counts[a.habitId][a.day];
+      return { ...s, counts,
+        amounts: { ...s.amounts, [a.habitId]: { ...s.amounts[a.habitId], [a.day]: amount } },
+        logs: { ...s.logs, [a.habitId]: { ...s.logs[a.habitId], [a.day]: ok ? 'no' : 'yes' } } };
+    }
+    case 'setGoal':
+      return { ...s, goals: { ...s.goals, [a.habitId]: withGoal(s.goals[a.habitId], { kind: a.kind, limit: a.limit, from: a.from }) } };
+    case 'undoMission': {
+      const id = `mission:${a.id}:${a.day}`;
+      return { ...s, xp: s.xp.filter((e) => e.id !== id), done: { ...s.done, [a.day]: (s.done[a.day] ?? []).filter((m) => m !== a.id) } };
+    }
     case 'count':
       return { ...s, counts: { ...s.counts, [a.habitId]: { ...s.counts[a.habitId], [a.day]: Math.max(1, Math.min(20, a.n)) } } };
     case 'journal':
       return { ...s, journal: { ...s.journal, [a.day]: { mood: a.mood, note: a.note.slice(0, 1000) } } };
+    case 'deleteJournal': { const j = { ...s.journal }; delete j[a.day]; return { ...s, journal: j }; }
     case 'setPlan':
       return { ...s, plan: a.plan };
     case 'seePaywall':
@@ -94,7 +122,7 @@ function reducer(s: State, a: Action): State {
     case 'confirmAdult':
       return { ...s, adultConfirmedAt: s.adultConfirmedAt ?? new Date().toISOString() };
     case 'hydrate':
-      return { ...initial, ...a.saved, profile: { ...EMPTY_PROFILE, ...a.saved.profile }, reminders: { ...DEFAULT_REMINDERS, ...a.saved.reminders }, paywallSeen: { ...initial.paywallSeen, ...a.saved.paywallSeen } };
+      return { ...initial, ...migrateSaved(a.saved as never, localDateKey(new Date())) as Partial<State>, profile: { ...EMPTY_PROFILE, ...a.saved.profile }, reminders: { ...DEFAULT_REMINDERS, ...a.saved.reminders }, paywallSeen: { ...initial.paywallSeen, ...a.saved.paywallSeen } };
     case 'planMission': {
       const day = { ...(s.plans[a.day] ?? {}) };
       if (a.anchor) day[a.id] = a.anchor; else delete day[a.id];

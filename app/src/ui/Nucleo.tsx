@@ -1,7 +1,7 @@
 // NÚCLEO: geometría abstracta que gana complejidad con cada estado (0–7).
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G, Line, Polygon } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G } from 'react-native-svg';
 import { nucleoShapes } from './nucleoShapes.ts';
 
 export function Nucleo({ stage, size = 220, pulse = 0, still = false }: { stage: number; size?: number; pulse?: number; still?: boolean }) {
@@ -26,9 +26,8 @@ export function Nucleo({ stage, size = 220, pulse = 0, still = false }: { stage:
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }, { scale: breath.value * kick.value }] }));
 
   const shapes = nucleoShapes(stage).map((sh, i) => {
-    if (sh.kind === 'line') return <Line key={i} x1={100} y1={100} x2={sh.x2} y2={sh.y2} stroke={sh.stroke} strokeWidth={sh.width} />;
-    if (sh.kind === 'polygon') return <Polygon key={i} points={sh.points} stroke={sh.stroke} strokeWidth={sh.width} strokeLinejoin="round" fill={sh.fill ?? 'none'} fillOpacity={sh.fillOpacity} />;
-    return <Circle key={i} cx={sh.cx} cy={sh.cy} r={sh.r} fill={sh.fill ?? 'none'} fillOpacity={sh.fillOpacity} stroke={sh.stroke} strokeWidth={sh.width} strokeDasharray={sh.dash} />;
+    if (sh.kind === 'ellipse') return <Ellipse key={i} cx={100} cy={100} rx={sh.rx} ry={sh.ry} rotation={sh.rot} origin="100, 100" stroke={sh.stroke} strokeWidth={sh.width} strokeOpacity={sh.opacity} fill="none" />;
+    return <Circle key={i} cx={sh.cx} cy={sh.cy} r={sh.r} fill={sh.fill ?? 'none'} fillOpacity={sh.fillOpacity} stroke={sh.stroke} strokeWidth={sh.width} strokeDasharray={sh.dash} strokeOpacity={sh.opacity} />;
   });
 
   return (

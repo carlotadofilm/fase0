@@ -44,5 +44,7 @@ Con 1 y 3 resueltos: crear repo, mover docs, iniciar Fase 1 (tokens de diseño +
 - Bloqueo opcional Face ID/código (solo app nativa) y pantalla /privacidad con textos honestos.
 - Pendiente: probar en iPhone vía Expo Go (falta EXPO_TOKEN), cifrado SQLCipher, revisión legal de textos.
 
-## UI 2.0 (hilo "Rediseñar la UI/UX de la app 2.0")
-Propuesta aprobada 06/12 (artifact MzByKbwPGLCxEWUmKW8ouW). Bloque 1 hecho: tokens, barra flotante nueva, safe areas con hook, botón "Tengo un impulso" fijo en Hoy, plurales (core/text.ts, 22 tests en verde), barras de Progreso sin pista y con fechas. Siguiente: bloque 2 (datos v2, objetivos por hábito).
+## UI 2.0 (07/12) — rediseño completo en una entrega
+Hecho (26 tests en verde, tsc sin errores, capturas web a 390×844): tokens + barra flotante + safe areas; Hoy nueva (NÚCLEO, XP, métricas, filas de misión, impulso fijo, Silencio en la cabecera); detalle de misión y confirmación por toque con «Deshacer»; datos v2 (objetivo y unidad por hábito, migración sin pérdida `core/migrate.ts`, `core/goals.ts`, `core/stats.ts`); registro por hábito (veces / minutos / sí-no, hasta 7 días atrás); Progreso con selector semana/mes/total, mapa de constancia con 4 estados no solo por color, mejor racha, barras proporcionales y estados vacíos; diario con lista, edición y borrado; historial; Perfil estilo ajustes con subpantallas; Fases con línea de tiempo; colección de insignias (bloqueadas atenuadas); NÚCLEO 2.0 (órbitas elípticas, 8 estados, vista inmersiva); impulso inmersivo; modo Silencio.
+Pendiente: probar en iPhone (Expo Go); Face ID no se reintroduce; metas por franjas horarias y periodos de concentración con inicio/fin quedan para después; cifrado SQLCipher y RevenueCat siguen pendientes.
+Aviso web: la geometría del NÚCLEO cambió (`app/src/ui/nucleoShapes.ts`); los SVG de `docs/brand/nucleo/` están regenerados y la web debe actualizarse.

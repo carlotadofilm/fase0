@@ -6,6 +6,7 @@ import Animated, {
   withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { Icon } from './Icon.tsx';
 import { color, font, space } from './theme.ts';
 
 /** Entrada escalonada para listas y bloques. */
@@ -182,3 +183,26 @@ const h = StyleSheet.create({
   fill: { position: 'absolute', width: 30, height: 30, borderRadius: 15, backgroundColor: color.accent },
   tick: { fontFamily: font.display, fontSize: 14, color: color.onAccent },
 });
+
+/** Casilla que se confirma con un toque: háptico suave, un latido breve y el check aparece. Accesible con VoiceOver. */
+export function TapCheck({ done, onConfirm, label, size = 28 }: { done: boolean; onConfirm: () => void; label: string; size?: number }) {
+  const reduce = useReducedMotion();
+  const sc = useSharedValue(1);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  return (
+    <Pressable
+      accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={label}
+      disabled={done} hitSlop={8}
+      onPress={() => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        if (!reduce) sc.value = withSequence(withTiming(1.25, { duration: 110 }), withTiming(1, { duration: 200 }));
+        onConfirm();
+      }}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: done ? color.accent : color.text2, backgroundColor: done ? color.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }, st]}>
+        {done ? <Animated.View entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}><Icon name="check" size={size - 12} tint={color.onAccent} width={2.4} /></Animated.View> : null}
+      </Animated.View>
+    </Pressable>
+  );
+}
