@@ -130,23 +130,32 @@ footer a:hover{color:var(--tx)}
 .phone{width:min(320px,78vw);aspect-ratio:9/19;border-radius:48px;padding:12px;background:#0A0B0A;border:1px solid #3A403B;box-shadow:0 0 0 6px #171A17,0 40px 120px -20px rgba(209,250,101,.14),0 30px 60px rgba(0,0,0,.6);position:relative}
 .scr{height:100%;border-radius:37px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;padding:34px 18px 0;position:relative;font-size:12px;line-height:1.35}
 .scr::before{content:"";position:absolute;top:12px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#000;border:1px solid #222}
-.scr .top{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
-.scr .top h4{margin:0;font:600 22px "Space Grotesk",sans-serif;letter-spacing:-.03em}
-.scr .top span{color:var(--t2);font-size:11px}
-.scr .mini{width:62%;margin:6px auto 0;aspect-ratio:1}
+.scr .top{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.scr .top .logo2{font:600 22px "Space Grotesk",sans-serif;letter-spacing:-.04em;color:var(--tx)}.scr .logo2 b{color:var(--ac);font-weight:600}
+.scr .top span{color:var(--t2);font-size:10px}
+.scr h4{margin:12px 0 0;font:600 17px "Space Grotesk",sans-serif;letter-spacing:-.03em}
+.scr .sub{margin:2px 0 0;color:var(--t2);font-size:10.5px}
+.scr .mini{width:50%;margin:2px auto 0;aspect-ratio:1}
 .scr .mini svg{width:100%;height:100%}
-.scr .lv{display:flex;justify-content:space-between;font:500 11px "Space Grotesk",sans-serif;color:var(--t2)}
-.scr .lv b{color:var(--tx);font-weight:500}
-.scr .xp{height:3px;background:var(--sf);border-radius:3px;margin:6px 0 14px}.scr .xp i{display:block;height:100%;width:62%;background:var(--ac);border-radius:3px}
-.scr .ms{border-top:1px solid var(--ln)}
-.scr .m{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln)}
-.scr .m i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--t2);flex:none}
+.scr .lv{display:flex;justify-content:space-between;font:500 11px "Space Grotesk",sans-serif;color:var(--tx)}
+.scr .lv span+span{color:var(--t2)}
+.scr .xp{height:2px;background:var(--ln);border-radius:2px;margin:5px 0 3px}.scr .xp i{display:block;height:100%;width:10%;background:var(--ac);border-radius:2px}
+.scr .xpt{font-size:9px;color:var(--t2)}
+.scr .stats{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--ln)}
+.scr .stats b{display:block;font:600 19px "Space Grotesk",sans-serif;letter-spacing:-.03em;line-height:1.1}.scr .stats b.g{color:var(--ac)}
+.scr .stats span{font-size:9px;color:var(--t2)}
+.scr .m{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--ln)}
+.scr .m .ic{width:26px;height:26px;border-radius:50%;background:var(--sf);display:grid;place-items:center;flex:none}
+.scr .m .ic svg{width:13px;height:13px;stroke:var(--tx);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.scr .m div{min-width:0}.scr .m strong{display:block;font:500 11.5px "Space Grotesk",sans-serif}.scr .m small{color:var(--t2);font-size:9px}
+.scr .m i{margin-left:auto;width:16px;height:16px;border-radius:50%;border:1.3px solid var(--t2);flex:none}
 .scr .m.ok i{background:var(--ac);border-color:var(--ac)}
-.scr .m.ok span{color:var(--t2);text-decoration:line-through}
-.scr .m em{margin-left:auto;font-style:normal;color:var(--t2);font-size:10px}
-.scr .urg{margin:12px 0 0;padding:10px;border:1px solid var(--ac);border-radius:10px;text-align:center;font:500 12px "Space Grotesk",sans-serif;color:var(--ac)}
-.scr .tabs{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln);padding:10px 0 18px;text-align:center;font-size:10px;color:var(--t2)}
-.scr .tabs b{color:var(--tx);font-weight:500}
+.scr .m.ok strong{color:var(--t2);text-decoration:line-through}
+.scr .urg{align-self:flex-start;margin:10px 0 0;padding:7px 13px;border:1px solid var(--ac);border-radius:999px;font:500 11px "Space Grotesk",sans-serif;color:var(--ac);display:flex;align-items:center;gap:6px}
+.scr .urg::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ac)}
+.scr .tabs{margin:auto 0 10px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px;border:1px solid var(--ln);border-radius:999px;background:var(--sf);text-align:center;font-size:9px;color:var(--t2)}
+.scr .tabs span,.scr .tabs b{padding:7px 0;border-radius:999px}
+.scr .tabs b{color:var(--ac);font-weight:500;background:#252A26}
 .cap{margin:28px 0 0;text-align:center;font-size:13px;color:#6E756F}
 @media(max-width:900px){.stage{grid-template-columns:1fr;justify-items:center}.stage .l,.stage .r{justify-self:center;grid-template-columns:1fr 1fr;gap:24px;max-width:560px}.stage .l{order:2}.stage .r{order:3}.note{max-width:none}}
 @media(max-width:480px){.stage .l,.stage .r{grid-template-columns:1fr}}
@@ -171,7 +180,7 @@ footer a:hover{color:var(--tx)}
 .st.rv:not(.in) svg *{opacity:0}
 .phone{animation:float 7s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-10px)}}
-.scr .m i,.scr .m span{transition:all .5s}
+.scr .m i,.scr .m strong{transition:all .5s}
 .scr .xp i{transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
 .tick{overflow:hidden;border-block:1px solid var(--ln);padding:18px 0;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .tick div{display:inline-flex;gap:48px;animation:tick 60s linear infinite;font:500 clamp(18px,2vw,24px) "Space Grotesk",sans-serif;color:var(--t2)}
@@ -247,16 +256,20 @@ footer a:hover{color:var(--tx)}
       <div class="note"><b>Misiones</b><p>Hasta tres acciones al día: caminar, llamar a alguien, crear, descansar.</p></div>
       <div class="note"><b>Tropiezos</b><p>Un mal día no borra lo que has construido.</p></div>
     </div>
-    <div class="phone" aria-label="Concepto de la pantalla Hoy de la app en un teléfono">
+    <div class="phone" aria-label="Concepto de la pantalla Hoy de la app, con datos de ejemplo">
       <div class="scr">
-        <div class="top"><h4>Hoy</h4><span>Día 12 · Fase 01</span></div>
+        <div class="top"><span class="logo2">f<b>0</b></span><span>lunes, 7 dic</span></div>
+        <h4>Buenos días</h4>
+        <p class="sub">Deja el móvil en otra habitación y mira qué pasa.</p>
         <div class="mini"><svg id="hero-core" viewBox="-200 -200 400 400" aria-hidden="true"></svg></div>
-        <div class="lv"><span>NÚCLEO · <b id="hero-state">Origen</b></span><span>Nivel 3 · <b id="xpn">220</b> XP</span></div>
-        <div class="xp"><i id="xpb" style="width:30%"></i></div>
+        <div class="lv"><span>Fase 2 · Control</span><span>Nivel 4</span></div>
+        <div class="xp"><i id="xpb"></i></div>
+        <div class="xpt"><span id="xpn">200</span> / 2000 XP</div>
+        <div class="stats"><div><b class="g">0</b><span>de racha</span></div><div><b>13</b><span>días cumplidos</span></div><div><b id="mdone">0/3</b><span>misiones</span></div></div>
         <div class="ms">
-          <div class="m"><i></i><span>Caminar 20 min sin auriculares</span><em>+60</em></div>
-          <div class="m"><i></i><span>Escribir a alguien que echas de menos</span><em>+80</em></div>
-          <div class="m"><i></i><span>Dejar el móvil fuera del dormitorio</span><em>+70</em></div>
+          <div class="m"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><div><strong>Aprende algo pequeño</strong><small>15 min · +60 XP</small></div><i></i></div>
+          <div class="m"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></span><div><strong>Dibuja algo que veas</strong><small>15 min · +60 XP</small></div><i></i></div>
+          <div class="m"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M17 6c1.8.3 3 1.600 3 3.200"/></svg></span><div><strong>Escucha sin interrumpir</strong><small>10 min · +60 XP</small></div><i></i></div>
         </div>
         <div class="urg">Tengo un impulso</div>
         <div class="tabs"><b>Hoy</b><span>Fases</span><span>Progreso</span><span>Perfil</span></div>
@@ -460,10 +473,10 @@ const S=[ {name:'Origen',txt:'Un punto. El inicio de todo.',draw:()=>`<g transfo
 // Fichas de estados
 document.getElementById('states').innerHTML=S.map((s,i)=>`<div class="st rv" style="transition-delay:${i*90}ms"><svg viewBox="-200 -200 400 400" aria-hidden="true">${s.draw()}</svg><p class="lbl" style="margin:0 0 6px">Estado ${i+1}</p><h3>${s.name}</h3><p>${s.txt}</p></div>`).join('');
 // Hero: evoluciona lentamente y gira con suavidad
-const svg=document.getElementById('hero-core'),lab=document.getElementById('hero-state');
+const svg=document.getElementById('hero-core');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let i=reduce?3:0,rot=0;
-const show=()=>{svg.innerHTML=`<g id="g" style="transition:opacity .8s">${S[i].draw()}</g>`;lab.textContent=S[i].name};
+let i=reduce?5:2,rot=0;
+const show=()=>{svg.innerHTML=`<g id="g" style="transition:opacity .8s">${S[i].draw()}</g>`};
 show();
 if(!reduce){
   const g=()=>document.getElementById('g');
@@ -475,44 +488,16 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll('.rv').forEach(el=>reduce?el.classList.add('in'):io.observe(el));
 // Móvil en uso: las misiones se completan y el XP sube
 if(!reduce){
-  const ms=[...document.querySelectorAll('.scr .m')],xb=document.getElementById('xpb'),xn=document.getElementById('xpn');
-  const pts=[60,80,70];let k=0,xp=220;
+  const ms=[...document.querySelectorAll('.scr .m')],xb=document.getElementById('xpb'),xn=document.getElementById('xpn'),md=document.getElementById('mdone');
+  let k=0;
+  const paint=()=>{const xp=200+k*60;xn.textContent=xp;xb.style.width=(xp/20)+'%';md.textContent=k+'/3'};
+  paint();
   setInterval(()=>{
-    if(k<ms.length){ms[k].classList.add('ok');xp+=pts[k];k++}
-    else{ms.forEach(m=>m.classList.remove('ok'));k=0;xp=220}
-    xn.textContent=xp;xb.style.width=(30+(xp-220)/210*55)+'%';
+    if(k<ms.length){ms[k].classList.add('ok');k++}
+    else{ms.forEach(m=>m.classList.remove('ok'));k=0}
+    paint();
   },2200);
-}
-}
-// Club: formulario de interés (sin envío real todavía)
-{
-const b=document.getElementById('joinb'),f=document.getElementById('joinf'),c=document.getElementById('contact'),l=document.getElementById('clab'),m=document.getElementById('jmsg'),k=document.getElementById('consent');
-b.addEventListener('click',()=>{f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)c.focus()});
-f.addEventListener('change',e=>{if(e.target.name!=='via')return;const t=e.target.value==='tel';c.type=t?'tel':'email';c.autocomplete=t?'tel':'email';c.placeholder=t?'600 123 456':'nombre@correo.com';l.textContent=t?'Tu teléfono':'Tu email';c.value='';c.removeAttribute('aria-invalid');m.textContent=''});
-f.addEventListener('submit',async e=>{e.preventDefault();const v=c.value.trim(),t=c.type==='tel',nm=document.getElementById('jname'),btn=f.querySelector('button[type=submit]');
-  const ok=t?/^(\+34|0034)?\s?[6-9](\s?\d){8}$/.test(v):/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-  m.className='msg err';nm.removeAttribute('aria-invalid');
-  if(!nm.value.trim()){nm.setAttribute('aria-invalid','true');m.textContent='Escribe tu nombre.';nm.focus();return}
-  c.setAttribute('aria-invalid',String(!ok));
-  if(!ok){m.textContent=t?'Revisa el teléfono: 9 cifras, con o sin +34.':'Revisa el email.';c.focus();return}
-  if(!k.checked){m.textContent='Necesitamos tu consentimiento para guardar los datos.';return}
-  btn.disabled=true;m.className='msg';m.textContent='Enviando…';
-  try{
-    const r=await fetch('/api/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:nm.value,via:t?'tel':'email',contact:v,habit:document.getElementById('jhabit').value,consent:true,website:document.getElementById('jweb').value})});
-    const j=await r.json().catch(()=>({}));
-    if(r.ok){m.className='msg good';m.textContent=j.already?'Ya estabas en la lista. Te avisaremos.':'Hecho. Te avisaremos cuando abra el Club.';f.reset();c.type='email';l.textContent='Tu email';return}
-    m.className='msg err';m.textContent=j.error||'No hemos podido guardar tus datos. Inténtalo más tarde.';
-  }catch{m.className='msg err';m.textContent='No hemos podido conectar. Inténtalo más tarde.'}
-  finally{btn.disabled=false}
-});
-// Visita agregada: sin cookies ni identificadores
-try{fetch('/api/hit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p:location.pathname}),keepalive:true}).catch(()=>{})}catch{}
-}
-// Manifiesto: se revela una sola vez al entrar en pantalla (transiciones CSS, sin cálculo por scroll)
-{
-const sec=document.getElementById('mani');
-if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){sec.classList.add('in')}
-else{const mo=new IntersectionObserver(es=>{if(es[0].isIntersecting){sec.classList.add('in');mo.disconnect()}},{threshold:.35});mo.observe(sec)}
+}else{document.getElementById('xpb').style.width='10%'}
 }
 </script>
 </body>
