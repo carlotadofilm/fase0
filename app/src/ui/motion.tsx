@@ -185,15 +185,26 @@ const h = StyleSheet.create({
 });
 
 /** Casilla que se confirma con un toque: háptico suave, un latido breve y el check aparece. Accesible con VoiceOver. */
-export function TapCheck({ done, onConfirm, label, size = 28 }: { done: boolean; onConfirm: () => void; label: string; size?: number }) {
+export const UNDO_HOLD_MS = 5000;
+
+export function TapCheck({ done, onConfirm, onUndo, label, size = 28 }: { done: boolean; onConfirm: () => void; onUndo?: () => void; label: string; size?: number }) {
   const reduce = useReducedMotion();
   const sc = useSharedValue(1);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  const hold = useSharedValue(0); // 0..1 mientras se mantiene pulsado para deshacer
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }], opacity: 1 - 0.65 * hold.value }));
+  const canUndo = done && !!onUndo;
   return (
     <Pressable
-      accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={label}
-      disabled={done} hitSlop={8}
+      accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={canUndo ? `${label}. Mantén pulsado 5 segundos para deshacer` : label}
+      accessibilityActions={canUndo ? [{ name: 'undo', label: 'Deshacer' }] : undefined}
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'undo') onUndo?.(); }}
+      disabled={done && !canUndo} hitSlop={8}
+      delayLongPress={UNDO_HOLD_MS}
+      onPressIn={() => { if (canUndo) hold.value = withTiming(1, { duration: UNDO_HOLD_MS, easing: Easing.linear }); }}
+      onPressOut={() => { hold.value = withTiming(0, { duration: 150 }); }}
+      onLongPress={() => { if (canUndo) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); onUndo?.(); } }}
       onPress={() => {
+        if (done) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         if (!reduce) sc.value = withSequence(withTiming(1.25, { duration: 110 }), withTiming(1, { duration: 200 }));
         onConfirm();

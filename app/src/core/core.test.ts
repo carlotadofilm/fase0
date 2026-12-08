@@ -286,11 +286,44 @@ test('primera semana: día 1 = solo la misión elegida; días 2-7 respetan el l�
   assert.ok(missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, ['water'], week).length === 1);
 });
 
-test('primera semana: tras 7 días hechos se pregunta una vez; "mismo ritmo" mantiene el límite, "más" vuelve al motor normal', () => {
+test('primera semana: tras 7 días hechos se pregunta una vez; "mismo ritmo" mantiene el límite, "más" sigue creciendo', () => {
   const done: Record<string, string[]> = {};
   for (let i = 1; i <= 7; i++) done[`2026-12-0${i}`] = ['a'];
   assert.equal(weekReviewDue('medio', done, '2026-12-08', false), true);
   assert.equal(weekReviewDue('medio', done, '2026-12-08', true), false);
-  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', false), null);
-  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', true)?.rampDay, 7);
+  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', false)?.cap, growthCap('medio', 7)); // «un poco más»: crece
+  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', true)?.cap, 15); // «mismo ritmo»: se queda
+});
+
+// ── Crecimiento tras la primera semana, reducción por % e ideas del impulso ──
+import { growthCap, steadyCap, MAX_CAP } from './firstWeek.ts';
+import { defaultGoal, reducedLimit } from './goals.ts';
+import { ideasFor } from '../content/ideas.ts';
+
+test('crecimiento: exponencial (35 %/semana), nunca baja y tiene tope', () => {
+  for (const lv of ['suave', 'medio', 'reto'] as const) {
+    assert.equal(growthCap(lv, 7), steadyCap(lv)); // empieza donde acaba la primera semana
+    let prev = 0;
+    for (let d = 7; d <= 400; d += 7) { const c = growthCap(lv, d); assert.ok(c >= prev && c <= MAX_CAP); prev = c; }
+    assert.equal(growthCap(lv, 4000), MAX_CAP);
+  }
+  assert.equal(growthCap('suave', 14), Math.round(10 * 1.35));
+});
+
+test('reducción por porcentaje: límite = punto de partida × (1 − %), 100 % = dejarlo', () => {
+  assert.equal(reducedLimit(10, 50), 5);
+  assert.equal(reducedLimit(3, 100), 0);
+  assert.deepEqual(defaultGoal('porn', 'reducir', '2026-12-08', { pct: 50, base: 4 }), { kind: 'maxCount', limit: 2, from: '2026-12-08' });
+  assert.deepEqual(defaultGoal('social', 'reducir', '2026-12-08', { pct: 50, base: 120 }), { kind: 'maxMinutes', limit: 60, from: '2026-12-08' });
+  assert.equal(defaultGoal('social', 'reducir', '2026-12-08', { pct: 100, base: 120 }).kind, 'abstain');
+  assert.equal(defaultGoal('latenight', 'reducir', '2026-12-08', { pct: 50, base: 3 }).kind, 'abstain'); // sí/no: sin %
+});
+
+test('impulso: siempre 5 ideas fijas, sin repetir', () => {
+  for (const need of [undefined, 'descansar', 'entorno', 'nosé']) {
+    const a = ideasFor(need, ['x1', 'x2', 'x3']);
+    assert.equal(a.length, 5);
+    assert.equal(new Set(a).size, 5);
+    assert.deepEqual(a, ideasFor(need, ['x1', 'x2', 'x3']));
+  }
 });

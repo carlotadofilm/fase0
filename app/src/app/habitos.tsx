@@ -41,7 +41,7 @@ export default function Habitos() {
           );
         })}
         <Text style={s.note}>Los cambios rigen desde hoy. Los días anteriores se quedan como estaban.</Text>
-        <Button variant="ghost" label="Cambiar mis hábitos" style={{ marginTop: space(6) }} onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
+        <Button variant="ghost" label="Cambiar mis hábitos" style={{ marginTop: space(6) }} onPress={() => router.push('/onboarding')} />
       </ScrollView>
     </SafeAreaView>
   );

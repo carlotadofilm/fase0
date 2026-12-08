@@ -4,20 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { habitById, nameOf } from '../content/habits.ts';
+import { NEEDS, ideasFor } from '../content/ideas.ts';
 import { useStore } from '../state/store.tsx';
 import { Body, Button } from '../ui/kit.tsx';
 import { HabitIcon } from '../ui/HabitIcon.tsx';
 import { Breath, Tap } from '../ui/motion.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
-
-const NEEDS: { id: string; label: string; ideas: string[] | null }[] = [
-  { id: 'descansar', label: 'Descansar', ideas: ['Túmbate diez minutos, sin pantalla', 'Cierra los ojos y respira despacio', 'Bebe agua y siéntate junto a una ventana'] },
-  { id: 'acompañado', label: 'Sentirme acompañado', ideas: ['Escribe o llama a alguien que te caiga bien', 'Sal a un sitio donde haya gente', 'Dile a alguien que hoy no es un buen día'] },
-  { id: 'entorno', label: 'Cambiar de entorno', ideas: ['Sal de la habitación donde estás', 'Sal a la calle cinco minutos', 'Deja el móvil en otra estancia quince minutos'] },
-  { id: 'pensar', label: 'Dejar de pensar', ideas: ['Haz algo con las manos: cocinar, ordenar, dibujar', 'Camina sin auriculares', 'Date una ducha'] },
-  { id: 'actividad', label: 'Encontrar otra actividad', ideas: null },
-  { id: 'nosé', label: 'No lo sé', ideas: null },
-];
 
 type Step = 'habit' | 'pause' | 'need' | 'idea' | 'rate' | 'end';
 
@@ -26,14 +18,12 @@ export default function Impulso() {
   const [habitId, setHabitId] = useState<string | null>(state.activeHabits.length === 1 ? state.activeHabits[0] : null);
   const [step, setStep] = useState<Step>(habitId ? 'pause' : 'habit');
   const [need, setNeed] = useState<string | undefined>();
-  const [n, setN] = useState(0);
   const [at] = useState(() => new Date().toISOString());
   const [logged, setLogged] = useState(false);
   const habit = habitId ? habitById(habitId) : undefined;
-  const ideas = (NEEDS.find((x) => x.id === need)?.ideas) ?? habit?.alternatives ?? [];
-  const idea = ideas.length ? ideas[n % ideas.length] : 'Sal de la habitación donde estás';
+  const ideas = ideasFor(need, habit?.alternatives ?? []);
 
-  const accept = () => {
+  const accept = (idea: string) => {
     if (!logged && habit) { dispatch({ type: 'urge', at, habitId: habit.id, trigger: need, alt: idea }); setLogged(true); }
     setStep('rate');
   };
@@ -75,7 +65,7 @@ export default function Impulso() {
             <Text style={s.mid}>¿Qué necesitas realmente en este momento?</Text>
             <View style={{ marginTop: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }}>
               {NEEDS.map((x) => (
-                <Tap key={x.id} accessibilityRole="button" onPress={() => { setNeed(x.id); setN(0); setStep('idea'); }} style={s.need}>
+                <Tap key={x.id} accessibilityRole="button" onPress={() => { setNeed(x.id); setStep('idea'); }} style={s.need}>
                   <Text style={s.needText}>{x.label}</Text>
                 </Tap>
               ))}
@@ -84,15 +74,14 @@ export default function Impulso() {
         )}
 
         {step === 'idea' && (
-          <View style={{ flex: 1, justifyContent: 'space-between' }}>
-            <View style={{ marginTop: space(10) }}>
-              <Text style={s.sub}>Una idea para ahora</Text>
-              <Text style={s.big}>{idea}.</Text>
-              <Text style={[s.sub, { marginTop: space(4) }]}>El impulso puede seguir ahí. Tú no tienes que seguirlo.</Text>
-            </View>
-            <View style={{ gap: space(1) }}>
-              <Button label="Lo hago ahora" onPress={accept} />
-              <Tap accessibilityRole="button" onPress={() => setN(n + 1)} style={s.link}><Text style={s.linkText}>Otra idea</Text></Tap>
+          <View style={{ flex: 1 }}>
+            <Text style={s.mid}>Elige una y hazla ahora.</Text>
+            <View style={{ marginTop: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }}>
+              {ideas.map((x) => (
+                <Tap key={x} accessibilityRole="button" onPress={() => accept(x)} style={s.need}>
+                  <Text style={s.needText}>{x}</Text>
+                </Tap>
+              ))}
             </View>
           </View>
         )}

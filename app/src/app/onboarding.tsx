@@ -3,7 +3,7 @@
 // Las frases son de fase0 (interpretaciones propias), no citas de terceros.
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../core/dates.ts';
@@ -14,7 +14,10 @@ import { firstMissionOptions, type Level } from '../core/firstWeek.ts';
 import { FREE_HABITS } from '../content/pricing.ts';
 import { useStore } from '../state/store.tsx';
 import { missionsFor } from '../state/useTodayMissions.ts';
-import { Body, Button, Label, Quote } from '../ui/kit.tsx';
+import { Body, Button, Label } from '../ui/kit.tsx';
+import { HabitIcon } from '../ui/HabitIcon.tsx';
+import { Slider } from '../ui/Slider.tsx';
+import { unitOf } from '../core/goals.ts';
 import { Option, Tap } from '../ui/motion.tsx';
 import { Typewriter } from '../ui/Typewriter.tsx';
 import { Nucleo } from '../ui/Nucleo.tsx';
@@ -55,22 +58,27 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function Onboarding() {
   const { state, dispatch } = useStore();
-  const editing = state.activeHabits.length > 0;
+  // `demo`: recorrido de prueba desde Perfil. Empieza de cero y NO guarda nada.
+  const { demo } = useLocalSearchParams<{ demo?: string }>();
+  const isDemo = demo === '1';
+  const editing = !isDemo && state.activeHabits.length > 0;
+  const leave = () => { if (isDemo) setCustomHabits(state.customHabits); router.back(); };
   // -1 manifiesto, 0..7 pasos, 8 plan
   const [step, setStep] = useState(editing ? 0 : -1);
-  const [habits, setHabits] = useState<string[]>(state.activeHabits);
+  const [habits, setHabits] = useState<string[]>(isDemo ? [] : state.activeHabits);
   const [p, setP] = useState<Profile>(editing ? state.profile : EMPTY_PROFILE);
-  const [customs, setCustoms] = useState<CustomHabit[]>(state.customHabits);
+  const [customs, setCustoms] = useState<CustomHabit[]>(isDemo ? [] : state.customHabits);
   setCustomHabits(customs);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPositive, setNewPositive] = useState(false);
   const [first, setFirst] = useState<{ id: string; level: Level } | null>(null);
   const set = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }));
-  const skipGoal = habits.every((h) => habitById(h)?.positive); // solo hábitos «para hacer»: no hay nada que reducir
-  const hop = (n: number, dir: 1 | -1) => (STEPS[n]?.k === 'objetivo' && skipGoal ? n + dir : n);
+  const doing = habits.filter((h) => !habitById(h)?.positive); // los hábitos «para hacer» no se reducen ni tienen desencadenantes
+  const skipGoal = doing.length === 0;
+  const hop = (n: number, dir: 1 | -1): number => (['objetivo', 'momentos', 'desencadenantes'].includes(STEPS[n]?.k) && skipGoal ? hop(n + dir, dir) : n);
   const next = () => setStep((s) => Math.min(hop(s + 1, 1), STEPS.length));
-  const back = () => setStep((s) => Math.max(hop(s - 1, -1), editing ? 0 : -1));
+  const back = () => { if (editing && step <= 0) { leave(); return; } setStep((s) => Math.max(hop(s - 1, -1), editing ? 0 : -1)); };
 
   const isPlan = step === STEPS.length;
   const cur = step >= 0 && !isPlan ? STEPS[step] : null;
@@ -94,17 +102,25 @@ export default function Onboarding() {
     setHabits((x) => toggle(x, id, maxHabits));
   };
   const finish = () => {
+    if (isDemo) { leave(); return; }
     dispatch({ type: 'finishOnboarding', habits, profile: p, custom: customs.filter((c) => habits.includes(c.id)), level: first?.level, firstMission: first?.id });
     router.replace('/');
     if (!state.paywallSeen.start && !isPro) { dispatch({ type: 'seePaywall', kind: 'start' }); setTimeout(() => router.push('/paywall?reason=start'), 500); }
   };
-  const [private_, setPrivate] = useState<Record<string, boolean>>(editing ? { momentos: true, desencadenantes: true } : {});
+  const [private_, setPrivate] = useState<Record<string, boolean>>(editing ? { momentos: state.profile.moments.length === 0, desencadenantes: state.profile.triggers.length === 0 } : {});
+  const per = (h: string) => p.perHabit?.[h] ?? { moments: [] as Moment[], triggers: [] as Trigger[] };
+  const togglePer = (h: string, field: 'moments' | 'triggers', v: string) => setP((x) => {
+    const cur = x.perHabit?.[h] ?? { moments: [], triggers: [] };
+    const perHabit = { ...x.perHabit, [h]: { ...cur, [field]: toggle(cur[field] as string[], v) } } as NonNullable<Profile['perHabit']>;
+    const all = Object.values(perHabit);
+    return { ...x, perHabit, moments: [...new Set(all.flatMap((a) => a.moments))], triggers: [...new Set(all.flatMap((a) => a.triggers))] };
+  });
   const answered: Record<string, boolean> = {
     nombre: !!p.name?.trim(),
     hábitos: habits.length > 0,
-    objetivo: habits.every((h) => p.goals[h] || habitById(h)?.positive),
-    momentos: p.moments.length > 0 || !!private_.momentos,
-    desencadenantes: p.triggers.length > 0 || !!private_.desencadenantes,
+    objetivo: doing.every((h) => p.goals[h]),
+    momentos: doing.every((h) => per(h).moments.length > 0) || !!private_.momentos,
+    desencadenantes: doing.every((h) => per(h).triggers.length > 0) || !!private_.desencadenantes,
     gustos: p.likes.length > 0,
     tiempo: !!p.availability && !!p.intensity && p.social !== undefined,
     motivo: p.motives.length > 0,
@@ -113,17 +129,18 @@ export default function Onboarding() {
   const hint = cur?.k === 'nombre' ? 'Escribe tu nombre' : cur?.k === 'objetivo' ? 'Elige una opción por hábito' : 'Elige al menos una opción';
   const skipPrivate = (k: string) => {
     setPrivate((x) => ({ ...x, [k]: !x[k] }));
-    if (k === 'momentos') set({ moments: [] }); else set({ triggers: [] });
+    if (k === 'momentos') setP((x) => ({ ...x, moments: [], perHabit: Object.fromEntries(Object.entries(x.perHabit ?? {}).map(([h, v]) => [h, { ...v, moments: [] }])) }));
+    else setP((x) => ({ ...x, triggers: [], perHabit: Object.fromEntries(Object.entries(x.perHabit ?? {}).map(([h, v]) => [h, { ...v, triggers: [] }])) }));
   };
 
-  if (step === -1) return <Manifesto onNext={() => { dispatch({ type: 'confirmAdult' }); next(); }} />;
+  if (step === -1) return <Manifesto onNext={() => { if (!isDemo) dispatch({ type: 'confirmAdult' }); next(); }} onClose={isDemo ? leave : undefined} />;
 
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.top}>
         <Tap onPress={back} hitSlop={14} accessibilityRole="button" accessibilityLabel="Atrás"><Text style={s.nav}>←</Text></Tap>
         {cur ? <Text style={s.counter}><Text style={{ color: color.accent }}>{pad(step + 1)}</Text> / {pad(STEPS.length)}</Text> : <View />}
-        <View style={{ width: 48 }} />
+        {editing || isDemo ? <Tap onPress={leave} hitSlop={14} accessibilityRole="button" accessibilityLabel="Cerrar sin guardar"><Text style={s.close}>Cerrar</Text></Tap> : <View style={{ width: 48 }} />}
       </View>
       {cur && (
         <View style={s.track}>
@@ -143,19 +160,16 @@ export default function Onboarding() {
             <View>
               <TextInput value={p.name ?? ''} onChangeText={(t) => set({ name: t.slice(0, 30) })} placeholder="Tu nombre o un apodo"
                 placeholderTextColor={color.text2} style={s.input} autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => answered.nombre && next()} />
-              <Body dim style={s.note}>Se queda en tu teléfono.</Body>
             </View>
           )}
 
           {cur?.k === 'hábitos' && (<>
-            <Body dim style={s.note}>{isPro ? `Elige hasta ${MAX_ACTIVE_HABITS}.` : 'Elige 1. Varios a la vez es PRO.'}</Body>
             <Text style={s.group}>Medibles desde el móvil</Text>
-            <Body dim style={s.groupNote}>Hoy los registras tú. La medición automática llegará con la versión de la App Store.</Body>
+            <Body dim style={s.groupNote}>Hoy los registras tú.</Body>
             {PHONE_HABITS.map((h, i) => (
               <Option key={h.id} i={i} icon={h.icon} label={h.name} hint={h.via ? `Podrá medir: ${h.via[0].toLowerCase()}${h.via.slice(1)}` : undefined} on={habits.includes(h.id)} onPress={() => pickHabit(h.id)} />
             ))}
             <Text style={s.group}>Por tu palabra</Text>
-            <Body dim style={s.groupNote}>Pasan fuera del móvil. Nadie lo comprueba, solo tú.</Body>
             {[...SELF_HABITS, ...customs.map((c) => habitById(c.id)!)].map((h, i) => (
               <Option key={h.id} i={i} icon={h.icon} label={h.name} hint={h.custom ? (h.positive ? 'Tuyo · para hacer' : 'Tuyo · para dejar') : undefined} on={habits.includes(h.id)} onPress={() => pickHabit(h.id)} />
             ))}
@@ -171,18 +185,22 @@ export default function Onboarding() {
             )}
           </>)}
 
-          {cur?.k === 'objetivo' && habits.filter((id) => !habitById(id)?.positive).map((id, i) => (
-            <View key={id} style={s.goalGroup}>
-              <Text style={s.goalHabit}>{nameOf(id)}</Text>
-              {(['reducir', 'dejar'] as Goal[]).map((g) => (
-                <Option key={g} label={g === 'reducir' ? 'Reducir' : 'Dejarlo'} hint={g === 'reducir' ? 'Menos veces, a tu ritmo' : 'Cero, empezando hoy'}
-                  on={p.goals[id] === g} onPress={() => set({ goals: { ...p.goals, [id]: g } })} />
-              ))}
-            </View>
+          {cur?.k === 'objetivo' && doing.map((id) => (
+            <GoalPicker key={id} id={id} p={p} set={set} />
           ))}
 
-          {cur?.k === 'momentos' && MOMENTS.map((m, i) => <Option key={m} i={i} label={cap(m)} on={p.moments.includes(m)} onPress={() => { setPrivate((x) => ({ ...x, momentos: false })); set({ moments: toggle(p.moments, m) }); }} />)}
-          {cur?.k === 'desencadenantes' && TRIGGERS.map((t, i) => <Option key={t} i={i} label={cap(t)} on={p.triggers.includes(t)} onPress={() => { setPrivate((x) => ({ ...x, desencadenantes: false })); set({ triggers: toggle(p.triggers, t) }); }} />)}
+          {cur?.k === 'momentos' && doing.map((id) => (
+            <View key={id} style={s.goalGroup}>
+              <View style={s.habHead}><HabitIcon id={id} size={32} /><Text style={s.goalHabit}>{nameOf(id)}</Text></View>
+              {MOMENTS.map((m, i) => <Option key={m} i={i} label={cap(m)} on={per(id).moments.includes(m)} onPress={() => { setPrivate((x) => ({ ...x, momentos: false })); togglePer(id, 'moments', m); }} />)}
+            </View>
+          ))}
+          {cur?.k === 'desencadenantes' && doing.map((id) => (
+            <View key={id} style={s.goalGroup}>
+              <View style={s.habHead}><HabitIcon id={id} size={32} /><Text style={s.goalHabit}>{nameOf(id)}</Text></View>
+              {TRIGGERS.map((t, i) => <Option key={t} i={i} label={cap(t)} on={per(id).triggers.includes(t)} onPress={() => { setPrivate((x) => ({ ...x, desencadenantes: false })); togglePer(id, 'triggers', t); }} />)}
+            </View>
+          ))}
           {cur && PRIVATE_OK.has(cur.k) && <Option label="Prefiero no decirlo" hint="Las misiones serán más generales" on={!!private_[cur.k]} onPress={() => skipPrivate(cur.k)} />}
           {cur?.k === 'gustos' && LIKES.map((l, i) => <Option key={l.id} i={i} label={l.label} hint={l.hint} on={p.likes.includes(l.id)} onPress={() => set({ likes: toggle(p.likes, l.id) })} />)}
 
@@ -219,8 +237,7 @@ export default function Onboarding() {
                 </Animated.View>
               ))}
             </>) : (<>
-              <Text style={[s.sub, { marginTop: space(10) }]}>Tu primera misión</Text>
-              <Body dim style={s.note}>Elige con sinceridad. Empezar fácil también cuenta.</Body>
+              <Text style={[s.sub, { marginTop: space(10) }]}>Tu primera misión · elige con sinceridad</Text>
               {options.map((o, i) => (
                 <Option key={o.mission.id} i={i} icon={o.mission.category} label={o.mission.title}
                   hint={`${LEVEL_LABEL[o.level]} · ${o.mission.minutes} min`}
@@ -240,8 +257,47 @@ export default function Onboarding() {
   );
 }
 
+// Objetivo por hábito: deslizador de % de reducción (100 % = dejarlo) y punto de partida cuando se mide en veces o minutos.
+function GoalPicker({ id, p, set }: { id: string; p: Profile; set: (patch: Partial<Profile>) => void }) {
+  const unit = unitOf(id);
+  const sliderable = (unit === 'veces' || unit === 'minutos') && id !== 'procrastination';
+  const cur = p.reduce?.[id];
+  const dej = p.goals[id] === 'dejar';
+  const pct = dej ? 100 : cur?.pct ?? 50;
+  const base = cur?.base ?? (unit === 'veces' ? 3 : 60);
+  const apply = (nextPct: number, nextBase: number) => set({
+    goals: { ...p.goals, [id]: nextPct >= 100 ? 'dejar' : 'reducir' },
+    reduce: { ...p.reduce, [id]: { pct: nextPct, base: nextBase } },
+  });
+  const stepB = unit === 'veces' ? 1 : 15;
+  const maxB = unit === 'veces' ? 20 : 600;
+  const target = Math.round(base * (1 - pct / 100));
+  return (
+    <View style={s.goalGroup}>
+      <View style={s.habHead}><HabitIcon id={id} size={32} /><Text style={s.goalHabit}>{nameOf(id)}</Text></View>
+      {sliderable ? (<>
+        <Text style={s.pct}>{pct >= 100 ? 'Dejarlo del todo' : p.goals[id] ? `Reducir un ${pct} %` : 'Desliza para elegir'}</Text>
+        <Slider value={pct} min={10} max={100} step={10} label={`Porcentaje de reducción de ${nameOf(id)}`} unit=" %" onChange={(v) => apply(v, base)} />
+        {p.goals[id] && pct < 100 && (<>
+          <View style={s.baseRow}>
+            <Text style={s.baseLabel}>Ahora, al día</Text>
+            <Tap accessibilityLabel="Menos" onPress={() => apply(pct, Math.max(1, base - stepB))} style={s.step}><Text style={s.stepText}>−</Text></Tap>
+            <Text style={s.baseVal}>{base} {unit === 'veces' ? (base === 1 ? 'vez' : 'veces') : 'min'}</Text>
+            <Tap accessibilityLabel="Más" onPress={() => apply(pct, Math.min(maxB, base + stepB))} style={s.step}><Text style={s.stepText}>+</Text></Tap>
+          </View>
+          <Text style={s.target}>Tu límite: {target} {unit === 'veces' ? (target === 1 ? 'vez' : 'veces') : 'min'} al día</Text>
+        </>)}
+      </>) : (
+        (['reducir', 'dejar'] as Goal[]).map((g) => (
+          <Option key={g} label={g === 'reducir' ? 'Reducir' : 'Dejarlo'} on={p.goals[id] === g} onPress={() => set({ goals: { ...p.goals, [id]: g } })} />
+        ))
+      )}
+    </View>
+  );
+}
+
 // Entrada: una pregunta y una respuesta, escritas en su sitio.
-function Manifesto({ onNext }: { onNext: () => void }) {
+function Manifesto({ onNext, onClose }: { onNext: () => void; onClose?: () => void }) {
   const [stage, setStage] = useState(0); // 0 pregunta, 1 respuesta, 2 listo
   const [minor, setMinor] = useState(false);
   if (minor) {
@@ -260,6 +316,7 @@ function Manifesto({ onNext }: { onNext: () => void }) {
   }
   return (
     <SafeAreaView style={s.safe}>
+      {onClose ? <Tap onPress={onClose} hitSlop={14} accessibilityRole="button" accessibilityLabel="Cerrar sin guardar" style={{ alignSelf: 'flex-end', padding: space(4) }}><Text style={s.close}>Cerrar</Text></Tap> : null}
       <View style={{ flex: 1, padding: space(6), justifyContent: 'center' }}>
         <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
         <Typewriter text="¿Vives en automático?" style={s.manifesto} delay={500} speed={55} onDone={() => setStage(1)} />
@@ -295,10 +352,19 @@ const s = StyleSheet.create({
   oneLine: { textAlign: 'center', fontFamily: font.display, color: color.text, fontSize: 28, letterSpacing: -1.2, marginTop: space(3) },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginTop: space(2), marginBottom: space(4) },
   goalGroup: { marginBottom: space(8), paddingTop: space(5), borderTopWidth: 1, borderTopColor: color.line },
+  pct: { fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.text, marginBottom: space(1) },
+  baseRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginTop: space(3) },
+  baseLabel: { flex: 1, fontFamily: font.body, fontSize: 15, color: color.text2 },
+  baseVal: { minWidth: 72, textAlign: 'center', fontFamily: font.displayMedium, fontSize: 16, color: color.text },
+  step: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontFamily: font.display, fontSize: 22, color: color.text },
+  target: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginTop: space(2) },
   goalHabit: { textAlign: 'center', fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.accent, marginBottom: space(2) },
   manifesto: { textAlign: 'center', fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -1.2, color: color.text },
   sub: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: color.text2, marginBottom: space(1) },
   note: { fontSize: 14, marginBottom: space(2) },
+  close: { fontFamily: font.body, fontSize: 14, color: color.text2 },
+  habHead: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginBottom: space(2) },
   group: { fontFamily: font.displayMedium, fontSize: 15, color: color.text, marginTop: space(6) },
   groupNote: { fontSize: 13, marginTop: 2, marginBottom: space(2), textAlign: 'left' },
   addBox: { marginTop: space(3), paddingTop: space(3), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },

@@ -19,7 +19,18 @@ const COUNT = [1, 2, 2, 2, 3, 3, 3];
 /** Rango de minutos de las 3 opciones del día 0. */
 const BUCKET: Record<Level, [number, number]> = { suave: [1, 3], medio: [5, 10], reto: [15, 30] };
 
-export type WeekOne = { level: Level; rampDay: number; firstId: string | null };
+export type WeekOne = { level: Level; rampDay: number; firstId: string | null; cap?: number; count?: number };
+
+/** Tras la primera semana: el tope crece un 35 % cada 7 días con misión hecha (exponencial), hasta 60 min. */
+export const GROWTH = 1.35;
+export const MAX_CAP = 60;
+export function growthCap(level: Level, doneDays: number): number {
+  const base = CAP[level][WEEK_DAYS - 1];
+  const weeks = Math.max(0, doneDays - WEEK_DAYS) / 7;
+  return Math.min(MAX_CAP, Math.round(base * GROWTH ** weeks));
+}
+/** Tope «Mismo ritmo»: se queda donde acabó la primera semana. */
+export const steadyCap = (level: Level) => CAP[level][WEEK_DAYS - 1];
 
 export const capFor = (level: Level, rampDay: number) => CAP[level][Math.min(Math.max(rampDay, 1), WEEK_DAYS) - 1];
 export const countFor = (rampDay: number) => COUNT[Math.min(Math.max(rampDay, 1), WEEK_DAYS) - 1];
@@ -36,7 +47,11 @@ export function doneDaysBefore(done: Record<string, string[]>, today: string): n
 export function weekOneFor(level: Level | null, firstId: string | null, done: Record<string, string[]>, today: string, keepPace: boolean): WeekOne | null {
   if (!level) return null;
   const before = doneDaysBefore(done, today);
-  if (before >= WEEK_DAYS) return keepPace ? { level, rampDay: WEEK_DAYS, firstId: null } : null;
+  if (before >= WEEK_DAYS) {
+    return keepPace
+      ? { level, rampDay: WEEK_DAYS, firstId: null, cap: steadyCap(level), count: 3 }
+      : { level, rampDay: WEEK_DAYS, firstId: null, cap: growthCap(level, before), count: 3 };
+  }
   return { level, rampDay: before + 1, firstId };
 }
 

@@ -27,6 +27,7 @@ export default function Entrada() {
   const [audio, setAudio] = useState<string | undefined>(entry?.audio); // archivo ya guardado
   const [pending, setPending] = useState<string | null>(null); // grabación nueva sin guardar
   const [err, setErr] = useState('');
+  const [typing, setTyping] = useState(!!entry?.note); // la voz va primero; escribir es la alternativa
   const hasContent = !!mood || !!note.trim() || !!audio || !!pending;
   const urges = state.urges.filter((u) => localDateKey(new Date(u.at)) === today);
   const helped = urges.filter((u) => (u.helped ?? 0) >= 4).length;
@@ -61,10 +62,16 @@ export default function Entrada() {
           )}
 
           <Animated.View entering={enter(5)}>
-            <TextInput value={note} onChangeText={(t) => { setNote(t); setSaved(false); }} multiline placeholder="¿Qué ha pasado? ¿Qué te ha ayudado? ¿Qué harías distinto mañana?"
-              placeholderTextColor={color.text2} style={s.input} maxLength={1000} textAlignVertical="top" />
             <AudioNote saved={audio} pending={pending} onRecorded={(u) => { setPending(u); setSaved(false); }}
               onRemove={() => { setPending(null); setAudio(undefined); setSaved(false); }} />
+            {typing ? (
+              <TextInput value={note} onChangeText={(t) => { setNote(t); setSaved(false); }} multiline placeholder="¿Qué ha pasado? ¿Qué te ha ayudado?"
+                placeholderTextColor={color.text2} style={s.input} maxLength={1000} textAlignVertical="top" />
+            ) : (
+              <Tap accessibilityRole="button" onPress={() => setTyping(true)} style={{ minHeight: 44, justifyContent: 'center', marginTop: space(2) }}>
+                <Body dim style={{ fontSize: 14 }}>Prefiero escribir</Body>
+              </Tap>
+            )}
           </Animated.View>
 
           {saved && <Animated.Text entering={enter(0)} style={s.saved}>Guardado. Solo en tu teléfono.</Animated.Text>}

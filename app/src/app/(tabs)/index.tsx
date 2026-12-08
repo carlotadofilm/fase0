@@ -24,8 +24,7 @@ import { color, font, size, space } from '../../ui/theme.ts';
 import { useTabBarBottom, useTabInset } from '../../ui/useTabInset.ts';
 
 export default function Hoy() {
-  const tabInset = useTabInset() + size.touch + 16; // deja sitio al botón fijo de impulso
-  const tabBottom = useTabBarBottom();
+  const tabInset = useTabInset();
   const { state, dispatch } = useStore();
   const today = localDateKey(new Date());
   const xp = totalXp(state.xp);
@@ -38,7 +37,6 @@ export default function Hoy() {
   const reviewDue = weekReviewDue(state.level, state.done, today, state.weekReviewed);
   const [burst, setBurst] = useState<string | null>(null);
   const [pulse, setPulse] = useState(0);
-  const [undo, setUndo] = useState<string | null>(null);
   const plans = state.plans[today] ?? {};
   const pendingLogs = state.activeHabits.filter((h) => !state.logs[h]?.[today]).length;
   const days = fulfilledDays(state.logs, state.activeHabits);
@@ -55,10 +53,8 @@ export default function Hoy() {
   const complete = (id: string, amount: number) => {
     dispatch({ type: 'completeMission', id, xp: amount, day: today });
     setBurst(id);
-    setUndo(id);
     setPulse((n) => n + 1);
     setTimeout(() => setBurst((b) => (b === id ? null : b)), 1400);
-    setTimeout(() => setUndo((u) => (u === id ? null : u)), 5000);
   };
 
   const nowHM = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
@@ -90,7 +86,7 @@ export default function Hoy() {
 
         <Animated.View entering={enter(2)}>
           <Tap haptic={false} accessibilityRole="button" accessibilityLabel={`NÚCLEO, ${NUCLEO_STATES[stage].name}. Abrir`} onPress={() => router.push('/nucleo')} style={s.hero}>
-            <Nucleo stage={stage} pulse={pulse} size={160} />
+            <Nucleo stage={stage} pulse={pulse} size={132} />
           </Tap>
         </Animated.View>
 
@@ -133,21 +129,12 @@ export default function Hoy() {
                 </Tap>
                 <View>
                   {burst === m.id && <XpBurst amount={m.xp} />}
-                  <TapCheck done={isDone} label={`Marcar como hecha: ${m.title}`} onConfirm={() => complete(m.id, m.xp)} />
+                  <TapCheck done={isDone} label={isDone ? m.title : `Marcar como hecha: ${m.title}`} onConfirm={() => complete(m.id, m.xp)} onUndo={() => dispatch({ type: 'undoMission', id: m.id, day: today })} />
                 </View>
               </Animated.View>
             );
           })}
         </View>
-        {undo && (
-          <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} style={s.undo}>
-            <Text style={s.undoText}>Misión hecha.</Text>
-            <Tap haptic={false} accessibilityRole="button" onPress={() => { dispatch({ type: 'undoMission', id: undo, day: today }); setUndo(null); }} hitSlop={10}>
-              <Text style={s.undoBtn}>Deshacer</Text>
-            </Tap>
-          </Animated.View>
-        )}
-
         <Tap accessibilityRole="button" onPress={() => router.push('/registro')} style={s.logRow}>
           <Text style={s.logText}>Registro de hoy</Text>
           <Text style={s.logState}>{pendingLogs === 0 ? 'Completo' : pendingLogs === 1 ? '1 pendiente' : `${pendingLogs} pendientes`}</Text>
@@ -167,12 +154,12 @@ export default function Hoy() {
           </View>
         )}
 
-      </ScrollView>
-
-      <Tap accessibilityRole="button" accessibilityLabel="Tengo un impulso" onPress={() => router.push('/impulso')} style={[s.urgeDock, { bottom: tabBottom + size.tabBar + 12 }]}>
+        <Tap accessibilityRole="button" accessibilityLabel="Tengo un impulso" onPress={() => router.push('/impulso')} style={s.urgeDock}>
         <View style={s.urgeDot} />
         <Text style={s.urgeText}>Tengo un impulso</Text>
-      </Tap>
+        </Tap>
+      </ScrollView>
+
 
       {earned && !morning && !open && (
         <Toast days={earned} title="Insignia desbloqueada" body={`${earned} ${earned === 1 ? 'día' : 'días'} cumpliendo`}
@@ -195,9 +182,9 @@ export default function Hoy() {
 
 function Metric({ value, label, accent }: { value: string | number; label: string; accent?: boolean }) {
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, alignItems: 'center' }}>
       <Text style={[s.mVal, accent && { color: color.accent }]}>{value}</Text>
-      <Text style={s.mLabel}>{label}</Text>
+      <Text style={[s.mLabel, { textAlign: 'center' }]}>{label}</Text>
     </View>
   );
 }
@@ -215,7 +202,7 @@ const s = StyleSheet.create({
   lvMain: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
   lvSub: { fontFamily: font.displayMedium, fontSize: 14, color: color.text2 },
   xpText: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(1) },
-  metrics: { flexDirection: 'row', marginTop: space(5), marginBottom: space(4) },
+  metrics: { flexDirection: 'row', marginTop: space(4), marginBottom: space(3) },
   mVal: { fontFamily: font.display, fontSize: 26, letterSpacing: -0.8, color: color.text },
   mLabel: { fontFamily: font.body, fontSize: 12, color: color.text2 },
   ms: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
@@ -234,7 +221,7 @@ const s = StyleSheet.create({
   pendingText: { fontFamily: font.body, fontSize: 14, color: color.text2 },
   pendingBtn: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   moon: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
-  urgeDock: { position: 'absolute', left: size.margin, height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  urgeDock: { alignSelf: 'flex-start', marginTop: space(5), height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
   urgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.accent },
   urgeText: { fontFamily: font.bodyMedium, fontSize: 14, color: color.accent },
   morning: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.bg, padding: space(8), justifyContent: 'center', alignItems: 'center', zIndex: 40 },

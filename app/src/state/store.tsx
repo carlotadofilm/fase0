@@ -47,6 +47,7 @@ type State = {
 type Action =
   | { type: 'finishOnboarding'; habits: string[]; profile: Profile; custom?: CustomHabit[]; level?: Level; firstMission?: string }
   | { type: 'reviewWeek'; keepPace: boolean }
+  | { type: 'setLevel'; level: Level }
   | { type: 'log'; habitId: string; day: string; value: DayValue }
   | { type: 'completeMission'; id: string; xp: number; day: string }
   | { type: 'swapMission'; id: string; day: string }
@@ -76,7 +77,14 @@ function reducer(s: State, a: Action): State {
     case 'finishOnboarding': {
       const today = localDateKey(new Date());
       const goals = { ...s.goals };
-      for (const h of a.habits) if (!goals[h]?.length) goals[h] = [defaultGoal(h, a.profile.goals[h], today)];
+      for (const h of a.habits) {
+        const g = defaultGoal(h, a.profile.goals[h], today, a.profile.reduce?.[h]);
+        if (!goals[h]?.length) goals[h] = [g];
+        else if (a.profile.reduce?.[h]) { // al editar el perfil, el nuevo % rige desde hoy; el pasado no se toca
+          const cur = goalAt(goals[h], today);
+          if (!cur || cur.kind !== g.kind || cur.limit !== g.limit) goals[h] = withGoal(goals[h], g);
+        }
+      }
       const customHabits = a.custom ?? s.customHabits;
       const first = !s.level && a.level; // solo la primera vez
       return { ...s, goals, customHabits, level: first ? a.level! : s.level, firstMission: first ? a.firstMission ?? null : s.firstMission, onboarded: true, profile: a.profile, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, s.habitStart[h] ?? today])) };
@@ -84,6 +92,8 @@ function reducer(s: State, a: Action): State {
     case 'editProfile': {
       return { ...s, onboarded: false };
     }
+    case 'setLevel':
+      return { ...s, level: a.level };
     case 'log': {
       const counts = { ...s.counts, [a.habitId]: { ...s.counts[a.habitId] } };
       if (a.value === 'yes') counts[a.habitId][a.day] = counts[a.habitId][a.day] ?? 1;

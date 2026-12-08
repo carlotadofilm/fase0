@@ -92,7 +92,7 @@ export default function Progreso() {
         )}
 
         {!hasData && (
-          <Text style={s.empty}>Las estadísticas aparecerán a medida que hagas registros. Mientras tanto, no se muestra nada que no sea real.</Text>
+          <Text style={s.empty}>Aún no hay registros.</Text>
         )}
 
         {habits.map((h) => {
