@@ -14,14 +14,14 @@ export type Shape =
 // triángulos y sin estrellas: solo elipses y círculos. Lienzo 200×200 con centro en (100,100).
 // [elipses, radio mayor, radio menor, giro total (°), anillos exteriores, radio del punto, opacidad]
 const LEVELS: [number, number, number, number, number[], number, number][] = [
-  [0, 0, 0, 0, [], 4, 0],
-  [3, 56, 22, 70, [], 5, 0.45],
-  [6, 66, 36, 180, [], 6, 0.4],
-  [10, 74, 46, 180, [78], 7, 0.36],
-  [14, 80, 52, 180, [84], 8, 0.34],
-  [20, 84, 58, 180, [88], 9, 0.32],
-  [28, 88, 64, 180, [90, 93], 10, 0.3],
-  [40, 90, 70, 180, [92, 95], 11, 0.3],
+  [0, 0, 0, 0, [], 6.5, 0],
+  [4, 46, 14, 40, [], 7, 0.6],
+  [8, 54, 30, 180, [], 8, 0.55],
+  [12, 62, 40, 180, [72], 9, 0.5],
+  [14, 68, 44, 180, [77], 10, 0.5],
+  [20, 74, 50, 180, [79], 11, 0.5],
+  [28, 78, 54, 180, [82, 85], 12, 0.5],
+  [36, 82, 58, 180, [86, 89], 14, 0.55],
 ];
 
 /** Capas del estado `stage` (0–7). */
@@ -31,10 +31,13 @@ export function nucleoShapes(stage: number): Shape[] {
   if (stage === 0) out.push({ kind: 'circle', cx: 100, cy: 100, r: 78, stroke: LN, width: 0.8, dash: '1 7' });
   for (let i = 0; i < n; i++) {
     // Giro desigual (proporción áurea) para que las órbitas no se agrupen en rayos.
-    const rot = ((i * span) / n + (stage % 2 ? 0 : 7)) % 180;
-    out.push({ kind: 'ellipse', rx, ry, rot, stroke: ACCENT, width: 0.8, opacity: op });
+    // Del estado 3 en adelante, ángulo áureo y excentricidad variable: las líneas se cruzan también por el centro.
+    const f = (i * 0.618034 + 0.3) % 1;
+    const rot = stage === 1 ? ((i * span) / n) % 180 : (i * 137.508) % 180;
+    const eRy = stage === 1 ? ry : Math.min(rx * 0.97, ry * (0.4 + 1.2 * f));
+    out.push({ kind: 'ellipse', rx, ry: eRy, rot, stroke: ACCENT, width: 0.8, opacity: op });
   }
-  rings.forEach((r, k) => out.push({ kind: 'circle', cx: 100, cy: 100, r, stroke: ACCENT, width: k === rings.length - 1 && stage === 7 ? 1.6 : 1, opacity: 0.45 + k * 0.2 }));
+  rings.forEach((r, k) => out.push({ kind: 'circle', cx: 100, cy: 100, r, stroke: ACCENT, width: k === rings.length - 1 && stage === 7 ? 1.6 : 1, opacity: 0.6 + k * 0.25 }));
   out.push({ kind: 'circle', cx: 100, cy: 100, r: core, fill: ACCENT });
   return out;
 }
