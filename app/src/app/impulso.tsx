@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { HABITS } from '../content/habits.ts';
+import { habitById, nameOf } from '../content/habits.ts';
 import { useStore } from '../state/store.tsx';
 import { Body, Button } from '../ui/kit.tsx';
+import { HabitIcon } from '../ui/HabitIcon.tsx';
 import { Breath, Tap } from '../ui/motion.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
 
@@ -28,7 +29,7 @@ export default function Impulso() {
   const [n, setN] = useState(0);
   const [at] = useState(() => new Date().toISOString());
   const [logged, setLogged] = useState(false);
-  const habit = HABITS.find((h) => h.id === habitId);
+  const habit = habitId ? habitById(habitId) : undefined;
   const ideas = (NEEDS.find((x) => x.id === need)?.ideas) ?? habit?.alternatives ?? [];
   const idea = ideas.length ? ideas[n % ideas.length] : 'Sal de la habitación donde estás';
 
@@ -43,12 +44,13 @@ export default function Impulso() {
         <Tap accessibilityRole="button" accessibilityLabel="Cerrar" haptic={false} onPress={() => router.back()} style={s.close}><Text style={s.closeText}>Cerrar</Text></Tap>
       </View>
       <View style={s.body}>
+        {habit && step !== 'habit' && <View style={{ alignSelf: 'flex-start' }}><HabitIcon id={habit.id} size={48} /></View>}
         {step === 'habit' && (
           <View>
             <Text style={s.big}>¿De qué se trata?</Text>
             <View style={{ marginTop: space(6), gap: space(2) }}>
-              {state.activeHabits.map((id) => (
-                <Button key={id} variant="ghost" label={HABITS.find((h) => h.id === id)!.name} onPress={() => { setHabitId(id); setStep('pause'); }} />
+              {state.activeHabits.filter((id) => !habitById(id)?.positive).map((id) => (
+                <Button key={id} variant="ghost" label={nameOf(id)} onPress={() => { setHabitId(id); setStep('pause'); }} />
               ))}
             </View>
           </View>

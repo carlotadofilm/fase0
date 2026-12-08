@@ -240,3 +240,57 @@ test('estadísticas por hábito: solo días con registro y proporciones exactas'
   assert.equal(barRatio(45, 45), 1);
   assert.equal(barRatio(0, 0), 0);
 });
+
+// ── Primera semana ──
+import { capFor, countFor, doneDaysBefore, firstMissionOptions, levelOfMission, weekOneFor, weekReviewDue, WEEK_DAYS } from './firstWeek.ts';
+import { missionsFor } from '../state/useTodayMissions.ts';
+
+test('primera semana: 3 opciones del día 0, una por nivel y en su rango, deterministas', () => {
+  const a = firstMissionOptions(MISSIONS, EMPTY_PROFILE, 'x');
+  assert.deepEqual(a.map((o) => o.level), ['suave', 'medio', 'reto']);
+  for (const o of a) assert.equal(levelOfMission(o.mission), o.level);
+  assert.equal(new Set(a.map((o) => o.mission.id)).size, 3);
+  assert.deepEqual(a.map((o) => o.mission.id), firstMissionOptions(MISSIONS, EMPTY_PROFILE, 'x').map((o) => o.mission.id));
+});
+
+test('primera semana: el límite de minutos nunca baja y siempre es menor o igual al de un nivel superior', () => {
+  for (const lv of ['suave', 'medio', 'reto'] as const) {
+    for (let d = 2; d <= WEEK_DAYS; d++) assert.ok(capFor(lv, d) >= capFor(lv, d - 1));
+  }
+  for (let d = 1; d <= WEEK_DAYS; d++) assert.ok(capFor('suave', d) <= capFor('medio', d) && capFor('medio', d) <= capFor('reto', d));
+  assert.equal(countFor(1), 1);
+  assert.ok(countFor(7) <= 3);
+});
+
+test('primera semana: avanza solo con días con misión hecha; saltarse un día no endurece nada', () => {
+  const done = { '2026-12-01': ['water'], '2026-12-02': [], '2026-12-05': ['stretch'] };
+  assert.equal(doneDaysBefore(done, '2026-12-08'), 2);
+  assert.equal(weekOneFor('suave', 'water', done, '2026-12-08', false)?.rampDay, 3);
+  assert.equal(weekOneFor(null, null, done, '2026-12-08', false), null); // usuarios anteriores: sin cambios
+  // hoy no cuenta, así que el resultado es estable durante el día
+  assert.equal(doneDaysBefore({ ...done, '2026-12-08': ['x'] }, '2026-12-08'), 2);
+});
+
+test('primera semana: día 1 = solo la misión elegida; días 2-7 respetan el límite; determinista', () => {
+  const week = { level: 'suave' as const, rampDay: 1, firstId: 'water' };
+  assert.deepEqual(missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, [], week).map((m) => m.id), ['water']);
+  for (let d = 2; d <= WEEK_DAYS; d++) {
+    const w = { ...week, rampDay: d };
+    const ms = missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, [], w);
+    assert.ok(ms.length > 0 && ms.length <= countFor(d));
+    for (const m of ms) assert.ok(m.minutes <= capFor('suave', d), `${m.id} excede el límite del día ${d}`);
+    assert.deepEqual(ms.map((m) => m.id), missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, [], w).map((m) => m.id));
+    if (d > 1) assert.ok(!ms.some((m) => m.id === 'water'));
+  }
+  // si se sustituye la misión elegida, no se queda vacío
+  assert.ok(missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, ['water'], week).length === 1);
+});
+
+test('primera semana: tras 7 días hechos se pregunta una vez; "mismo ritmo" mantiene el límite, "más" vuelve al motor normal', () => {
+  const done: Record<string, string[]> = {};
+  for (let i = 1; i <= 7; i++) done[`2026-12-0${i}`] = ['a'];
+  assert.equal(weekReviewDue('medio', done, '2026-12-08', false), true);
+  assert.equal(weekReviewDue('medio', done, '2026-12-08', true), false);
+  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', false), null);
+  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', true)?.rampDay, 7);
+});

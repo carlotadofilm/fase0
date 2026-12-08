@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { addDays, localDateKey } from '../core/dates.ts';
 import { amountOn, goalAt, meets, unitOf } from '../core/goals.ts';
-import { HABITS } from '../content/habits.ts';
+import { nameOf } from '../content/habits.ts';
 import { MOODS } from '../content/moods.ts';
 import { cap } from '../core/text.ts';
 import { useStore } from '../state/store.tsx';
@@ -43,7 +43,7 @@ export default function Dia() {
             const extra = a !== undefined && unit === 'minutos' ? ` · ${a} min` : a !== undefined && unit === 'veces' && a > 0 ? ` · ${a} ${a === 1 ? 'vez' : 'veces'}` : '';
             return (
               <View key={h} style={s.line}>
-                <Text style={s.name}>{HABITS.find((x) => x.id === h)?.name}</Text>
+                <Text style={s.name}>{nameOf(h)}</Text>
                 <Text style={[s.val, a !== undefined && ok && { color: color.accent }]}>{a === undefined ? 'Sin registro' : `${ok ? 'En objetivo' : 'Fuera del objetivo'}${extra}`}</Text>
               </View>
             );
@@ -59,7 +59,7 @@ export default function Dia() {
         <Group title="Diario">
           {entry ? (
             <View style={{ paddingVertical: space(3), gap: space(2) }}>
-              <Text style={s.mood}>{MOODS[entry.mood - 1] ?? 'Sin ánimo'}</Text>
+              <Text style={s.mood}>{[MOODS[entry.mood - 1], entry.audio ? 'Nota de voz' : ''].filter(Boolean).join(' · ') || 'Sin ánimo'}</Text>
               {entry.note ? <Text style={s.note}>{entry.note}</Text> : null}
             </View>
           ) : <Text style={[s.val, { paddingVertical: space(3) }]}>No escribiste nada este día.</Text>}

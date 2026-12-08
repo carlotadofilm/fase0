@@ -78,7 +78,7 @@ const s = StyleSheet.create({
 });
 
 /** Fila de opción a ancho completo, estilo editorial, con marca circular. */
-export function Option({ label, hint, on, onPress, i = 0 }: { label: string; hint?: string; on: boolean; onPress: () => void; i?: number }) {
+export function Option({ label, hint, on, onPress, i = 0, icon }: { label: string; hint?: string; on: boolean; onPress: () => void; i?: number; icon?: string }) {
   const sc = useSharedValue(1);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
@@ -93,7 +93,7 @@ export function Option({ label, hint, on, onPress, i = 0 }: { label: string; hin
         }}
         style={[o.row, on && o.rowOn]}
       >
-        <View style={{ width: 26 }} />
+        <View style={{ width: 26, alignItems: 'center' }}>{icon ? <Icon name={icon} size={22} tint={on ? color.accent : color.text2} /> : null}</View>
         <View style={{ flex: 1, paddingHorizontal: space(2) }}>
           <Text style={[o.label, on && { color: color.accent }]}>{label}</Text>
           {hint ? <Text style={o.hint}>{hint}</Text> : null}

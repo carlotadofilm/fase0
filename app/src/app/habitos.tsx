@@ -5,10 +5,11 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../core/dates.ts';
 import { describeGoal, goalAt, unitOf, type GoalKind } from '../core/goals.ts';
-import { HABITS } from '../content/habits.ts';
+import { habitById } from '../content/habits.ts';
 import { useStore } from '../state/store.tsx';
 import { Button, Header, Row } from '../ui/kit.tsx';
 import { Tap } from '../ui/motion.tsx';
+import { HabitIcon } from '../ui/HabitIcon.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
 
 const KINDS: Record<string, { kind: GoalKind; label: string }[]> = {
@@ -26,13 +27,16 @@ export default function Habitos() {
       <Header title="Mis hábitos" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: size.margin, paddingBottom: space(10) }}>
         {state.activeHabits.map((id) => {
-          const h = HABITS.find((x) => x.id === id)!;
+          const h = habitById(id)!;
           const g = goalAt(state.goals[id], today);
           const unit = unitOf(id);
           return (
             <View key={id}>
-              <Row title={h.name} value={describeGoal(g, id)} onPress={() => setOpen(open === id ? null : id)} />
-              {open === id && <GoalEditor habitId={id} />}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
+                <HabitIcon id={id} size={36} />
+                <View style={{ flex: 1 }}><Row title={h.name} value={h.positive ? 'Cada día' : describeGoal(g, id)} onPress={h.positive ? undefined : () => setOpen(open === id ? null : id)} /></View>
+              </View>
+              {open === id && !h.positive && <GoalEditor habitId={id} />}
             </View>
           );
         })}

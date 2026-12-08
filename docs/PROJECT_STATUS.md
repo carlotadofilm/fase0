@@ -55,3 +55,17 @@ Aviso web: la geometría del NÚCLEO cambió (`app/src/ui/nucleoShapes.ts`); los
 - Historial: pantalla `dia` (hábitos, misiones, impulsos y diario de cualquier día, con flechas), Historial por meses desde el primer día, Diario por meses; el registro de días pasados llega a 90 días.
 - Pantalla del saludo diario con acceso a «Tengo un impulso».
 - Pruebas de usuario simuladas (Playwright, 15 comprobaciones): nuevo, 40 días de historial, impulso, datos.
+
+## 08/12 · Primeros 7 días + feedback de Mercè (v1.0-pre)
+- **Primera semana guiada** (`core/firstWeek.ts`, determinista, sin azar ni castigo): el día 0 la persona elige su primera misión entre 3 (suave ≤3 min · medio 5–10 · reto 15–30) con sinceridad; día 1 = solo esa misión; días 2–7 con tope de minutos creciente según su nivel (2-3 misiones). La semana avanza con los días en que SÍ hubo misión hecha: saltarse un día no endurece nada. Tras 7 días hechos, una pregunta única en Hoy: «Un poco más» (motor normal) o «Mismo ritmo» (mantiene el tope). Usuarios anteriores (sin nivel): sin cambios.
+- **Iconos por hábito** (`ui/HabitIcon.tsx`, glifos lineales en `ui/Icon.tsx`): en onboarding, registro, impulso, Mis hábitos y Progreso.
+- **Medibles desde el móvil / por tu palabra**: cada hábito tiene `tracking: 'phone' | 'self'` (+ `via`). En el onboarding aparecen en dos grupos. HOY NO HAY MEDICIÓN AUTOMÁTICA: el texto lo dice («Podrá medir…», «La medición automática llegará con la versión de la App Store»); todo se registra a mano.
+- **Hábito propio** («Añadir un hábito propio», para dejar o para hacer cada día; los «para hacer» no tienen impulso ni objetivo reducir/dejar). Se guarda en `customHabits`.
+- **Diario con nota de voz** (`expo-audio` + `expo-file-system`, ambos incluidos en Expo Go): graba, escucha, regraba, quita. El archivo vive en `Paths.document/journal-audio` y se borra con la entrada o con «Borrar todos mis datos». No se envía a ningún sitio. Sin transcripción todavía. No funciona en la vista previa web (oculto).
+- Texto de relleno recortado: citas del onboarding, frase bajo el saludo de Hoy, avisos repetidos de privacidad en Diario/Registro/Entrada.
+- Tests: 31/31 en verde (+5 de primera semana), `tsc` sin errores. Flujo web a 390 px comprobado con Playwright (onboarding con hábito propio, primera misión, Hoy, registro, impulso). NO probado en iPhone: grabar/escuchar audio y háptica hay que verificarlos en Expo Go.
+
+### Requisitos para lo que NO se ha hecho (no se gasta nada sin OK)
+- **Medición real (Screen Time)**: API `FamilyControls`/`DeviceActivity` de Apple (aperturas, tiempo en apps, dominios de Safari). Exige build nativa (EAS Build, no Expo Go), el *entitlement* Family Controls (solicitud a Apple, no garantizada) y Apple Developer (99 €/año, sin autorizar). El usuario debe dar permiso y el informe lo ve la app mediante una extensión; Apple no permite leer el historial de Safari en bruto, solo uso por dominio con la selección del propio usuario. Android: `UsageStatsManager` (permiso de acceso a uso), más sencillo.
+- **Transcripción en el dispositivo**: `expo-speech-recognition` (Apple Speech con reconocimiento en el dispositivo) o Whisper local; ambas requieren build nativa. Sin envío a servidores (privacidad).
+- Copias de seguridad: los audios están en el directorio de documentos (entra en la copia de iCloud del iPhone). Pendiente decidir si se excluyen.

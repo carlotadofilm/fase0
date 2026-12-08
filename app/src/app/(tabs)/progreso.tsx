@@ -8,7 +8,8 @@ import { describeGoal, goalAt, unitOf } from '../../core/goals.ts';
 import { habitStats, dailyAmounts, barRatio } from '../../core/stats.ts';
 import { bestStreak, combinedStreak, dayFulfilled, fulfilledDays } from '../../core/streaks.ts';
 import { shortDay } from '../../core/text.ts';
-import { HABITS } from '../../content/habits.ts';
+import { HabitIcon } from '../../ui/HabitIcon.tsx';
+import { nameOf } from '../../content/habits.ts';
 import { MOODS } from '../../content/moods.ts';
 import { useStore } from '../../state/store.tsx';
 import { Row, Group } from '../../ui/kit.tsx';
@@ -95,7 +96,7 @@ export default function Progreso() {
         )}
 
         {habits.map((h) => {
-          const name = HABITS.find((x) => x.id === h)!.name;
+          const name = nameOf(h);
           const unit = unitOf(h);
           const g = goalAt(state.goals[h], today);
           const weekDays = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).filter((d) => d >= start);
@@ -112,7 +113,7 @@ export default function Progreso() {
           return (
             <View key={h} style={s.habit}>
               <View style={s.habitHead}>
-                <Text style={s.habitName}>{name}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}><HabitIcon id={h} size={28} /><Text style={s.habitName}>{name}</Text></View>
                 <Text style={s.habitGoal}>{describeGoal(g, h)}</Text>
               </View>
               {st.recorded === 0 ? (

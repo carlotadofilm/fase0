@@ -9,6 +9,9 @@ import { EMPTY_PROFILE, type Profile } from '../core/profile.ts';
 import { SCHEMA, migrateSaved } from '../core/migrate.ts';
 import { defaultGoal, goalAt, meets, unitOf, withGoal, type GoalKind, type HabitGoal } from '../core/goals.ts';
 import { DEFAULT_REMINDERS, type Anchor, type ReminderSettings } from '../core/reminders.ts';
+import type { Level } from '../core/firstWeek.ts';
+import { setCustomHabits, type CustomHabit } from '../content/habits.ts';
+import { removeAllAudio } from '../services/audio.ts';
 
 export type Urge = { at: string; habitId: string; trigger?: string; alt?: string; helped?: number };
 
@@ -26,7 +29,7 @@ type State = {
   swapped: Record<string, string[]>; // fecha -> misiones sustituidas
   urges: Urge[];
   counts: Record<string, Record<string, number>>; // hábito -> fecha -> veces
-  journal: Record<string, { mood: number; note: string }>; // fecha -> entrada
+  journal: Record<string, { mood: number; note: string; audio?: string }>; // fecha -> entrada (audio: archivo local)
   milestoneSeen: number;
   phraseSeen: string; // último día en que se vio la frase de la mañana
   plan: 'free' | 'pro'; // en la prueba, PRO es una simulación sin cobro
@@ -34,10 +37,16 @@ type State = {
   schema: number;
   goals: Record<string, HabitGoal[]>; // hábito -> historial de objetivos
   amounts: Record<string, Record<string, number>>; // hábito -> fecha -> cantidad real (veces o minutos)
+  customHabits: CustomHabit[]; // hábitos propios (el nombre lo escribe la persona)
+  level: Level | null; // nivel elegido el día 0 (null = sin primera semana guiada)
+  firstMission: string | null; // misión elegida el día 0
+  weekReviewed: boolean; // ya respondió cómo seguir tras la primera semana
+  keepPace: boolean; // prefiere mantener el ritmo suave tras la primera semana
 };
 
 type Action =
-  | { type: 'finishOnboarding'; habits: string[]; profile: Profile }
+  | { type: 'finishOnboarding'; habits: string[]; profile: Profile; custom?: CustomHabit[]; level?: Level; firstMission?: string }
+  | { type: 'reviewWeek'; keepPace: boolean }
   | { type: 'log'; habitId: string; day: string; value: DayValue }
   | { type: 'completeMission'; id: string; xp: number; day: string }
   | { type: 'swapMission'; id: string; day: string }
@@ -47,7 +56,7 @@ type Action =
   | { type: 'hydrate'; saved: Partial<State> }
   | { type: 'editProfile' }
   | { type: 'count'; habitId: string; day: string; n: number }
-  | { type: 'journal'; day: string; mood: number; note: string }
+  | { type: 'journal'; day: string; mood: number; note: string; audio?: string }
   | { type: 'seeMilestone'; n: number }
   | { type: 'seePhrase'; day: string }
   | { type: 'setPlan'; plan: 'free' | 'pro' }
@@ -60,7 +69,7 @@ type Action =
   | { type: 'undoMission'; id: string; day: string }
   | { type: 'reset' };
 
-const initial: State = { adultConfirmedAt: null, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false }, schema: SCHEMA, goals: {}, amounts: {} };
+const initial: State = { adultConfirmedAt: null, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false }, schema: SCHEMA, goals: {}, amounts: {}, customHabits: [], level: null, firstMission: null, weekReviewed: false, keepPace: false };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -68,7 +77,9 @@ function reducer(s: State, a: Action): State {
       const today = localDateKey(new Date());
       const goals = { ...s.goals };
       for (const h of a.habits) if (!goals[h]?.length) goals[h] = [defaultGoal(h, a.profile.goals[h], today)];
-      return { ...s, goals, onboarded: true, profile: a.profile, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, s.habitStart[h] ?? today])) };
+      const customHabits = a.custom ?? s.customHabits;
+      const first = !s.level && a.level; // solo la primera vez
+      return { ...s, goals, customHabits, level: first ? a.level! : s.level, firstMission: first ? a.firstMission ?? null : s.firstMission, onboarded: true, profile: a.profile, activeHabits: a.habits, habitStart: Object.fromEntries(a.habits.map((h) => [h, s.habitStart[h] ?? today])) };
     }
     case 'editProfile': {
       return { ...s, onboarded: false };
@@ -98,7 +109,9 @@ function reducer(s: State, a: Action): State {
     case 'count':
       return { ...s, counts: { ...s.counts, [a.habitId]: { ...s.counts[a.habitId], [a.day]: Math.max(1, Math.min(20, a.n)) } } };
     case 'journal':
-      return { ...s, journal: { ...s.journal, [a.day]: { mood: a.mood, note: a.note.slice(0, 1000) } } };
+      return { ...s, journal: { ...s.journal, [a.day]: { mood: a.mood, note: a.note.slice(0, 1000), ...(a.audio ? { audio: a.audio } : {}) } } };
+    case 'reviewWeek':
+      return { ...s, weekReviewed: true, keepPace: a.keepPace };
     case 'deleteJournal': { const j = { ...s.journal }; delete j[a.day]; return { ...s, journal: j }; }
     case 'setPlan':
       return { ...s, plan: a.plan };
@@ -161,9 +174,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const wipeAll = async () => {
     if (timer.current) clearTimeout(timer.current);
     await wipe();
+    removeAllAudio();
     await syncReminders(localDateKey(new Date()), []).catch(() => {});
     dispatch({ type: 'reset' });
   };
+  setCustomHabits(state.customHabits);
   const value = useMemo(() => ({ state, dispatch, hydrated, wipeAll }), [state, hydrated]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

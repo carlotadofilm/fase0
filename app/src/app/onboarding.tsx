@@ -8,7 +8,9 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../core/dates.ts';
 import { EMPTY_PROFILE, type Availability, type Goal, type Moment, type Motive, type Profile, type Trigger } from '../core/profile.ts';
-import { HABITS, MAX_ACTIVE_HABITS } from '../content/habits.ts';
+import { MAX_ACTIVE_HABITS, PHONE_HABITS, SELF_HABITS, habitById, nameOf, setCustomHabits, type CustomHabit } from '../content/habits.ts';
+import { MISSIONS } from '../content/missions.ts';
+import { firstMissionOptions, type Level } from '../core/firstWeek.ts';
 import { FREE_HABITS } from '../content/pricing.ts';
 import { useStore } from '../state/store.tsx';
 import { missionsFor } from '../state/useTodayMissions.ts';
@@ -33,6 +35,8 @@ const LIKES: { id: string; label: string; hint: string }[] = [
 const TIMES: { v: Availability; label: string }[] = [{ v: 5, label: '5 minutos' }, { v: 15, label: '15 minutos' }, { v: 30, label: '30 minutos' }, { v: 60, label: 'Una hora o más' }];
 const MOTIVES: Motive[] = ['tiempo', 'concentración', 'dormir mejor', 'relaciones', 'sentirme dueño de mí'];
 
+const LEVEL_LABEL: Record<Level, string> = { suave: 'Suave', medio: 'Medio', reto: 'Reto' };
+
 const STEPS = [
   { k: 'nombre', label: 'Tu perfil', title: '¿Cómo quieres\nque te llamemos?', quote: 'Antes de cambiar un hábito, conviene saber quién lo está eligiendo.' },
   { k: 'hábitos', label: 'Hábitos', title: '¿Qué quieres\ndejar atrás?', quote: 'Un automatismo es una decisión que dejaste de tomar.' },
@@ -56,21 +60,41 @@ export default function Onboarding() {
   const [step, setStep] = useState(editing ? 0 : -1);
   const [habits, setHabits] = useState<string[]>(state.activeHabits);
   const [p, setP] = useState<Profile>(editing ? state.profile : EMPTY_PROFILE);
+  const [customs, setCustoms] = useState<CustomHabit[]>(state.customHabits);
+  setCustomHabits(customs);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPositive, setNewPositive] = useState(false);
+  const [first, setFirst] = useState<{ id: string; level: Level } | null>(null);
   const set = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }));
-  const next = () => setStep((s) => Math.min(s + 1, STEPS.length));
-  const back = () => setStep((s) => Math.max(s - 1, editing ? 0 : -1));
+  const skipGoal = habits.every((h) => habitById(h)?.positive); // solo hábitos «para hacer»: no hay nada que reducir
+  const hop = (n: number, dir: 1 | -1) => (STEPS[n]?.k === 'objetivo' && skipGoal ? n + dir : n);
+  const next = () => setStep((s) => Math.min(hop(s + 1, 1), STEPS.length));
+  const back = () => setStep((s) => Math.max(hop(s - 1, -1), editing ? 0 : -1));
 
   const isPlan = step === STEPS.length;
   const cur = step >= 0 && !isPlan ? STEPS[step] : null;
-  const plan = useMemo(() => (isPlan ? missionsFor(localDateKey(new Date()), habits, p) : []), [isPlan, habits, p]);
+  const plan = useMemo(() => (isPlan && editing ? missionsFor(localDateKey(new Date()), habits, p) : []), [isPlan, editing, habits, p]);
+  const options = useMemo(() => (isPlan && !editing ? firstMissionOptions(MISSIONS, p, `${p.name ?? ''}|${habits.join(',')}`) : []), [isPlan, editing, habits, p]);
   const isPro = state.plan === 'pro';
   const maxHabits = isPro ? MAX_ACTIVE_HABITS : FREE_HABITS;
+  const addCustom = () => {
+    const name = newName.trim().slice(0, 40);
+    if (!name) return;
+    const n = customs.reduce((m, c) => Math.max(m, parseInt(c.id.replace('custom-', ''), 10) || 0), 0) + 1;
+    const c: CustomHabit = { id: `custom-${n}`, name, positive: newPositive };
+    setCustoms((x) => [...x, c]);
+    setCustomHabits([...customs, c]);
+    if (c.positive) set({ goals: { ...p.goals, [c.id]: 'dejar' } });
+    setNewName(''); setAdding(false);
+    pickHabit(c.id);
+  };
   const pickHabit = (id: string) => {
     if (!habits.includes(id) && habits.length >= maxHabits && maxHabits < MAX_ACTIVE_HABITS) { router.push('/paywall?reason=habits'); return; }
     setHabits((x) => toggle(x, id, maxHabits));
   };
   const finish = () => {
-    dispatch({ type: 'finishOnboarding', habits, profile: p });
+    dispatch({ type: 'finishOnboarding', habits, profile: p, custom: customs.filter((c) => habits.includes(c.id)), level: first?.level, firstMission: first?.id });
     router.replace('/');
     if (!state.paywallSeen.start && !isPro) { dispatch({ type: 'seePaywall', kind: 'start' }); setTimeout(() => router.push('/paywall?reason=start'), 500); }
   };
@@ -78,7 +102,7 @@ export default function Onboarding() {
   const answered: Record<string, boolean> = {
     nombre: !!p.name?.trim(),
     hábitos: habits.length > 0,
-    objetivo: habits.every((h) => p.goals[h]),
+    objetivo: habits.every((h) => p.goals[h] || habitById(h)?.positive),
     momentos: p.moments.length > 0 || !!private_.momentos,
     desencadenantes: p.triggers.length > 0 || !!private_.desencadenantes,
     gustos: p.likes.length > 0,
@@ -112,7 +136,6 @@ export default function Onboarding() {
           {cur && (<>
             <Label>{cur.label}</Label>
             <Typewriter key={cur.k} text={cur.title} style={s.stepTitle} speed={30} />
-            <Quote>{cur.quote}</Quote>
             <View style={s.divider} />
           </>)}
 
@@ -125,15 +148,32 @@ export default function Onboarding() {
           )}
 
           {cur?.k === 'hábitos' && (<>
-            <Body dim style={s.note}>{isPro ? `Elige hasta ${MAX_ACTIVE_HABITS}. Mejor pocos y en serio.` : 'Elige 1 hábito. Trabajar varios a la vez es PRO.'}</Body>
-            {HABITS.map((h, i) => (
-              <Option key={h.id} i={i} label={h.name} on={habits.includes(h.id)} onPress={() => pickHabit(h.id)} />
+            <Body dim style={s.note}>{isPro ? `Elige hasta ${MAX_ACTIVE_HABITS}.` : 'Elige 1. Varios a la vez es PRO.'}</Body>
+            <Text style={s.group}>Medibles desde el móvil</Text>
+            <Body dim style={s.groupNote}>Hoy los registras tú. La medición automática llegará con la versión de la App Store.</Body>
+            {PHONE_HABITS.map((h, i) => (
+              <Option key={h.id} i={i} icon={h.icon} label={h.name} hint={h.via ? `Podrá medir: ${h.via[0].toLowerCase()}${h.via.slice(1)}` : undefined} on={habits.includes(h.id)} onPress={() => pickHabit(h.id)} />
             ))}
+            <Text style={s.group}>Por tu palabra</Text>
+            <Body dim style={s.groupNote}>Pasan fuera del móvil. Nadie lo comprueba, solo tú.</Body>
+            {[...SELF_HABITS, ...customs.map((c) => habitById(c.id)!)].map((h, i) => (
+              <Option key={h.id} i={i} icon={h.icon} label={h.name} hint={h.custom ? (h.positive ? 'Tuyo · para hacer' : 'Tuyo · para dejar') : undefined} on={habits.includes(h.id)} onPress={() => pickHabit(h.id)} />
+            ))}
+            {adding ? (
+              <View style={s.addBox}>
+                <TextInput value={newName} onChangeText={setNewName} placeholder="Nombre del hábito" placeholderTextColor={color.text2} style={s.inputSm} maxLength={40} autoFocus returnKeyType="done" onSubmitEditing={addCustom} />
+                <Option label="Quiero dejarlo o reducirlo" on={!newPositive} onPress={() => setNewPositive(false)} />
+                <Option label="Quiero hacerlo cada día" hint="Ej.: escuchar sin interrumpir" on={newPositive} onPress={() => setNewPositive(true)} />
+                <Button label="Añadir" disabled={!newName.trim()} onPress={addCustom} style={{ marginTop: space(3) }} />
+              </View>
+            ) : (
+              <Option label="Añadir un hábito propio" icon="plus" on={false} onPress={() => setAdding(true)} />
+            )}
           </>)}
 
-          {cur?.k === 'objetivo' && habits.map((id, i) => (
+          {cur?.k === 'objetivo' && habits.filter((id) => !habitById(id)?.positive).map((id, i) => (
             <View key={id} style={s.goalGroup}>
-              <Text style={s.goalHabit}>{HABITS.find((h) => h.id === id)!.name}</Text>
+              <Text style={s.goalHabit}>{nameOf(id)}</Text>
               {(['reducir', 'dejar'] as Goal[]).map((g) => (
                 <Option key={g} label={g === 'reducir' ? 'Reducir' : 'Dejarlo'} hint={g === 'reducir' ? 'Menos veces, a tu ritmo' : 'Cero, empezando hoy'}
                   on={p.goals[id] === g} onPress={() => set({ goals: { ...p.goals, [id]: g } })} />
@@ -164,26 +204,36 @@ export default function Onboarding() {
             <Typewriter text="Todo empieza en cero." style={s.oneLine} speed={45} />
             <View>
               <Body dim style={{ marginTop: space(4) }}>
-                {habits.map((h) => `${p.goals[h] === 'dejar' ? 'Dejar' : 'Reducir'} ${HABITS.find((x) => x.id === h)!.name.toLowerCase()}`).join('\n')}
+                {habits.map((h) => `${habitById(h)?.positive ? 'Hacer' : p.goals[h] === 'dejar' ? 'Dejar' : 'Reducir'} ${nameOf(h).toLowerCase()}`).join('\n')}
               </Body>
             </View>
-            <Text style={[s.sub, { marginTop: space(10) }]}>Hoy, fuera de la pantalla</Text>
-            {plan.map((m, i) => (
-              <Animated.View key={m.id} entering={FadeIn.duration(400).delay(300 + i * 120)} style={s.planRow}>
-                <Text style={s.planNum}>{pad(i + 1)}</Text>
-                <View style={{ alignSelf: "stretch" }}>
-                  <Text style={s.planTitle}>{m.title}</Text>
-                  <Text style={s.meta}>{m.minutes} min · +{m.xp} XP</Text>
-                </View>
-              </Animated.View>
-            ))}
+            {editing ? (<>
+              <Text style={[s.sub, { marginTop: space(10) }]}>Hoy, fuera de la pantalla</Text>
+              {plan.map((m, i) => (
+                <Animated.View key={m.id} entering={FadeIn.duration(400).delay(300 + i * 120)} style={s.planRow}>
+                  <Text style={s.planNum}>{pad(i + 1)}</Text>
+                  <View style={{ alignSelf: 'stretch' }}>
+                    <Text style={s.planTitle}>{m.title}</Text>
+                    <Text style={s.meta}>{m.minutes} min · +{m.xp} XP</Text>
+                  </View>
+                </Animated.View>
+              ))}
+            </>) : (<>
+              <Text style={[s.sub, { marginTop: space(10) }]}>Tu primera misión</Text>
+              <Body dim style={s.note}>Elige con sinceridad. Empezar fácil también cuenta.</Body>
+              {options.map((o, i) => (
+                <Option key={o.mission.id} i={i} icon={o.mission.category} label={o.mission.title}
+                  hint={`${LEVEL_LABEL[o.level]} · ${o.mission.minutes} min`}
+                  on={first?.id === o.mission.id} onPress={() => setFirst({ id: o.mission.id, level: o.level })} />
+              ))}
+            </>)}
           </>)}
         </Animated.View>
       </ScrollView>
 
       <View style={s.footer}>
         {isPlan
-          ? <Button label="Empezar" onPress={finish} />
+          ? <Button label={editing || first ? 'Empezar' : 'Elige tu primera misión'} disabled={!editing && !first} onPress={finish} />
           : <Button label={canNext ? 'Continuar' : hint} disabled={!canNext} onPress={next} />}
       </View>
     </SafeAreaView>
@@ -249,6 +299,10 @@ const s = StyleSheet.create({
   manifesto: { textAlign: 'center', fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -1.2, color: color.text },
   sub: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: color.text2, marginBottom: space(1) },
   note: { fontSize: 14, marginBottom: space(2) },
+  group: { fontFamily: font.displayMedium, fontSize: 15, color: color.text, marginTop: space(6) },
+  groupNote: { fontSize: 13, marginTop: 2, marginBottom: space(2), textAlign: 'left' },
+  addBox: { marginTop: space(3), paddingTop: space(3), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  inputSm: { minHeight: 52, borderBottomWidth: 1, borderBottomColor: color.accent, color: color.text, fontFamily: font.display, fontSize: 20, marginBottom: space(3) },
   input: { textAlign: 'center', minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.accent, color: color.text, fontFamily: font.display, fontSize: 32, letterSpacing: -1 },
   planRow: { gap: space(1), alignItems: 'center', paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   planNum: { textAlign: 'center', fontFamily: font.display, fontSize: 15, color: color.accent },

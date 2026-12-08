@@ -30,3 +30,9 @@ Formato: fecha · decisión · motivo · estado.
 - 06/12 Persistencia interina con AsyncStorage (Expo Go no admite SQLCipher); migrar a SQLite cifrado antes de publicar. Círculo de amigos fuera del MVP hasta validar.
 
 - 06/12 Carlota: sin Face ID (quitado, daba bucle) y sin círculo/competición de amigos (contradice la filosofía). Si se retoma lo social: círculo de apoyo sin ranking.
+
+## 08/12 · Primera semana fácil y feedback de Mercè (aprobado por Carlota)
+- La primera semana imita la sensación de Duolingo: nivel elegido con honestidad el día 0, misiones deliberadamente fáciles y progresión por días hechos (no por calendario) para que nunca haya culpa.
+- Hábitos: «medibles desde el móvil» frente a «por tu palabra». Se muestra la diferencia sin simular medición que no existe.
+- Hábito propio permitido (para dejar o para hacer).
+- Diario por voz, local; transcripción y Screen Time aplazados hasta tener build nativa y Apple Developer (no autorizado).

@@ -7,6 +7,7 @@ import { localDateKey } from '../../core/dates.ts';
 import { previousMilestone, stageIndex, STAGES } from '../../core/milestones.ts';
 import { NUCLEO_STATES, levelForXp, levelProgress, nucleoStateIndex, totalXp, xpForLevel } from '../../core/progress.ts';
 import { planReminders } from '../../core/reminders.ts';
+import { weekOneFor, weekReviewDue } from '../../core/firstWeek.ts';
 import { combinedStreak, fulfilledDays } from '../../core/streaks.ts';
 import { phraseFor } from '../../content/phrases.ts';
 import { syncReminders } from '../../services/notifications.ts';
@@ -32,7 +33,9 @@ export default function Hoy() {
   const level = levelForXp(xp);
   const done = state.done[today] ?? [];
   const swapped = state.swapped[today] ?? [];
-  const missions = useTodayMissions(today, state.activeHabits, state.profile, swapped);
+  const missions = useTodayMissions(today, state.activeHabits, state.profile, swapped, state);
+  const week = weekOneFor(state.level, state.firstMission, state.done, today, state.keepPace);
+  const reviewDue = weekReviewDue(state.level, state.done, today, state.weekReviewed);
   const [burst, setBurst] = useState<string | null>(null);
   const [pulse, setPulse] = useState(0);
   const [undo, setUndo] = useState<string | null>(null);
@@ -83,7 +86,6 @@ export default function Hoy() {
 
         <Animated.View entering={enter(1)} style={{ marginTop: space(4) }}>
           <Text style={s.greet}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
-          <Text style={s.phrase} numberOfLines={2}>{phrase}</Text>
         </Animated.View>
 
         <Animated.View entering={enter(2)}>
@@ -104,6 +106,17 @@ export default function Hoy() {
           <Metric value={days} label={days === 1 ? 'día cumplido' : 'días cumplidos'} />
           <Metric value={`${done.length}/${missions.length}`} label="misiones" />
         </View>
+
+        {reviewDue ? (
+          <View style={s.pending}>
+            <Text style={s.weekCard}>Primera semana completada.</Text>
+            <Text style={s.pendingText}>¿Cómo seguimos?</Text>
+            <View style={{ flexDirection: 'row', gap: space(2), marginTop: space(3) }}>
+              <Tap accessibilityRole="button" onPress={() => dispatch({ type: 'reviewWeek', keepPace: false })} style={s.pendingBtn}><Text style={s.choiceText}>Un poco más</Text></Tap>
+              <Tap accessibilityRole="button" onPress={() => dispatch({ type: 'reviewWeek', keepPace: true })} style={s.pendingBtn}><Text style={s.choiceText}>Mismo ritmo</Text></Tap>
+            </View>
+          </View>
+        ) : week && !state.weekReviewed ? <Text style={s.weekTag}>Primera semana · día {week.rampDay} de 7</Text> : null}
 
         <View style={s.ms}>
           {missions.map((m, i) => {
@@ -194,7 +207,9 @@ const s = StyleSheet.create({
   logo: { fontFamily: font.display, fontSize: 24, letterSpacing: -1.2, color: color.text },
   date: { fontFamily: font.body, fontSize: 13, color: color.text2 },
   greet: { fontFamily: font.display, fontSize: 24, letterSpacing: -0.7, color: color.text },
-  phrase: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.text2, marginTop: space(1) },
+  weekTag: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginBottom: space(2) },
+  weekCard: { fontFamily: font.display, fontSize: 18, letterSpacing: -0.4, color: color.text, marginBottom: space(1) },
+  choiceText: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
   hero: { alignItems: 'center', marginVertical: space(2) },
   lv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: space(2) },
   lvMain: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
