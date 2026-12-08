@@ -29,3 +29,11 @@ Geometría vectorial: punto → anillo → polígonos concéntricos → estructu
 
 ## Voz
 Español de España, tuteo, frases cortas, sin moralizar, sin promesas, sin jerga de autoayuda.
+
+## UI 2.0 — bloque 1 (06/12)
+- Tokens en `app/src/ui/theme.ts`: `radius` (16/20), `size` (botón 52, fila 52, táctil 44, margen 20, barra 58), `type`. Etiquetas ya sin mayúsculas.
+- Barra inferior: flotante, 58 pt, icono + etiqueta, activa en verde con superficie #262B27 (sin relleno verde). Hueco bajo el contenido con `useTabInset()` (safe areas reales).
+- Verde solo para acción principal, pestaña activa y progreso.
+- NÚCLEO 2.0 (hecho 07/12): órbitas elípticas finas giradas que ganan densidad, sin polígonos ni estrellas; 8 estados con los mismos nombres y XP; quieto con «Reducir movimiento».
+- Componentes: `Icon`, `Header`, `Group`/`Row` (filas de ajustes), `TapCheck` (confirmar con un toque + háptico).
+- Mapa de constancia: en objetivo (relleno + check), fuera (borde + aspa), sin registro (borde discontinuo), futuro (punto).

@@ -49,8 +49,8 @@ export function missionScore(m: Mission, p: Profile): number {
   if (!p.social && m.social) return -Infinity;
   let score = 0;
   if (p.likes.includes(m.category)) score += 3;
-  for (const t of p.triggers) if (TRIGGER_HELPS[t].includes(m.category)) score += 2;
-  for (const mo of p.motives) if (MOTIVE_HELPS[mo].includes(m.category)) score += 1;
+  for (const t of p.triggers) if ((TRIGGER_HELPS[t] ?? []).includes(m.category)) score += 2;
+  for (const mo of p.motives) if ((MOTIVE_HELPS[mo] ?? []).includes(m.category)) score += 1;
   if (p.moments.includes('noche') || p.moments.includes('madrugada')) {
     if (m.category === 'descanso' || m.category === 'entorno') score += 1;
   }

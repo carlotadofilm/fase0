@@ -176,3 +176,67 @@ test('sustituir misiones: determinista, sin repetir las ya cambiadas', () => {
     assert.ok(swapped.every((id) => !shown.includes(id)));
   }
 });
+
+test('textos: plural correcto y fechas cortas', async () => {
+  const { remainingDays, plural, shortDay } = await import('./text.ts');
+  assert.equal(remainingDays(1), 'Falta 1 día');
+  assert.equal(remainingDays(7), 'Faltan 7 días');
+  assert.equal(plural(1, 'día', 'días'), '1 día');
+  assert.equal(shortDay('2026-11-30'), '30 nov');
+});
+
+test('objetivos: cumplimiento por tipo y objetivo vigente por fecha', async () => {
+  const { meets, goalAt, withGoal, defaultGoal, amountOn } = await import('./goals.ts');
+  assert.equal(meets('abstain', 0, 0), true);
+  assert.equal(meets('abstain', 0, 1), false);
+  assert.equal(meets('maxMinutes', 30, 30), true);
+  assert.equal(meets('maxMinutes', 30, 31), false);
+  assert.equal(meets('minMinutes', 45, 44), false);
+  assert.equal(meets('maxCount', 2, 2), true);
+  const h = withGoal([{ kind: 'maxMinutes', limit: 60, from: '2026-12-01' }], { kind: 'maxMinutes', limit: 30, from: '2026-12-10' });
+  assert.equal(goalAt(h, '2026-12-05')?.limit, 60); // el pasado no cambia
+  assert.equal(goalAt(h, '2026-12-10')?.limit, 30);
+  assert.equal(defaultGoal('social', 'reducir', '2026-12-07').kind, 'maxMinutes');
+  assert.equal(defaultGoal('porn', 'dejar', '2026-12-07').kind, 'abstain');
+  const logs = { porn: { a: 'no' as const, b: 'yes' as const } };
+  assert.equal(amountOn(logs, { porn: { b: 3 } }, {}, 'porn', 'a'), 0);
+  assert.equal(amountOn(logs, { porn: { b: 3 } }, {}, 'porn', 'b'), 3);
+  assert.equal(amountOn(logs, {}, {}, 'porn', 'c'), undefined);
+});
+
+test('migración v2: conserva registros y es idempotente', async () => {
+  const { migrateSaved } = await import('./migrate.ts');
+  const saved = { activeHabits: ['porn', 'social'], habitStart: { porn: '2026-12-01', social: '2026-12-01' },
+    logs: { porn: { '2026-12-02': 'no' } }, xp: [{ id: 'x', amount: 10 }], profile: { goals: { social: 'reducir' as const } } };
+  const m = migrateSaved(saved, '2026-12-07');
+  assert.deepEqual(m.logs, saved.logs);
+  assert.deepEqual(m.xp, saved.xp);
+  assert.equal(m.goals.porn[0].kind, 'abstain');
+  assert.equal(m.goals.porn[0].from, '2026-12-01'); // igual que antes: el historial no cambia
+  assert.equal(m.goals.social[0].kind, 'maxMinutes');
+  assert.equal(m.goals.social[0].from, '2026-12-07');
+  assert.deepEqual(migrateSaved(m, '2026-12-08'), m);
+});
+
+test('rachas del conjunto: sin dato se salta, tropiezo corta, mejor racha', async () => {
+  const { combinedStreak, bestStreak } = await import('./streaks.ts');
+  const logs = { a: { '2026-12-01': 'no', '2026-12-02': 'no', '2026-12-03': 'yes', '2026-12-05': 'no', '2026-12-06': 'no' } as Record<string, 'yes' | 'no'> };
+  assert.equal(combinedStreak(logs, ['a'], '2026-12-07', '2026-12-01'), 2); // el 7 no tiene dato: se salta
+  assert.equal(bestStreak(logs, ['a'], '2026-12-07', '2026-12-01'), 2);
+  assert.equal(combinedStreak(logs, [], '2026-12-07', '2026-12-01'), 0);
+});
+
+test('estadísticas por hábito: solo días con registro y proporciones exactas', async () => {
+  const { habitStats, dailyAmounts, barRatio } = await import('./stats.ts');
+  const d = {
+    logs: { social: { a: 'no', b: 'yes', c: 'no' } as Record<string, 'yes' | 'no'> }, counts: {},
+    amounts: { social: { a: 20, b: 45, c: 0 } },
+    goals: { social: [{ kind: 'maxMinutes' as const, limit: 30, from: '0000-00-00' }] },
+  };
+  const st = habitStats('social', ['a', 'b', 'c', 'd'], d);
+  assert.deepEqual([st.recorded, st.within, st.outside, st.total, st.average, st.max], [3, 2, 1, 65, 22, 45]);
+  assert.deepEqual(dailyAmounts('social', ['a', 'd'], d), [20, undefined]);
+  assert.equal(barRatio(0, 45), 0);
+  assert.equal(barRatio(45, 45), 1);
+  assert.equal(barRatio(0, 0), 0);
+});

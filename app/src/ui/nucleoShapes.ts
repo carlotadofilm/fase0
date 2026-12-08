@@ -1,7 +1,5 @@
-// Geometría del NÚCLEO (versión 1 de la web), sin dependencias de React Native: la usan la app y la web
-// (tools/nucleo-svg.ts genera los SVG). Lienzo 200×200 con centro en (100,100).
-// Regla: ningún triángulo invertido. Todos apuntan hacia arriba, también en Equilibrio, para que ni un estado
-// ni la transición entre dos estados formen una estrella de seis puntas (decisión de Carlota, 05/12).
+// Geometría del NÚCLEO, sin dependencias de React Native: la usan la app, las insignias y la web.
+// Nunca hay estrellas de seis puntas (decisión de Carlota, 05/12): desde la versión 2.0 solo hay elipses y círculos.
 
 export const ACCENT = '#D1FA65';
 export const INK = '#F5F5F0';
@@ -9,54 +7,45 @@ const T2 = '#939B95';
 const LN = '#2A2F2B';
 
 export type Shape =
-  | { kind: 'circle'; cx: number; cy: number; r: number; fill?: string; fillOpacity?: number; stroke?: string; width?: number; dash?: string }
-  | { kind: 'polygon'; points: string; stroke: string; width: number; fill?: string; fillOpacity?: number }
-  | { kind: 'line'; x2: number; y2: number; stroke: string; width: number };
+  | { kind: 'circle'; cx: number; cy: number; r: number; fill?: string; fillOpacity?: number; stroke?: string; width?: number; dash?: string; opacity?: number }
+  | { kind: 'ellipse'; rx: number; ry: number; rot: number; stroke: string; width: number; opacity: number };
 
-type Pt = [number, number];
-const K = 0.5; // la versión 1 se dibujó en un lienzo de 400: se escala a 200
-const W = 0.55; // grosor de trazo relativo
-const X = (v: number) => 100 + v * K;
-const poly = (n: number, r: number, rot = 0): Pt[] =>
-  Array.from({ length: n }, (_, i) => { const a = rot + (i * 2 * Math.PI) / n - Math.PI / 2; return [r * Math.cos(a), r * Math.sin(a)]; });
-const P = (pts: Pt[]) => pts.map(([x, y]) => `${X(x).toFixed(2)},${X(y).toFixed(2)}`).join(' ');
+// NÚCLEO 2.0 (06/12): órbitas elípticas finas, giradas, que ganan densidad con cada estado. Sin polígonos, sin
+// triángulos y sin estrellas: solo elipses y círculos. Lienzo 200×200 con centro en (100,100).
+// [elipses, radio mayor, radio menor, giro total (°), anillos exteriores, radio del punto, opacidad]
+const LEVELS: [number, number, number, number, number[], number, number][] = [
+  [0, 0, 0, 0, [], 4, 0],
+  [3, 56, 22, 70, [], 5, 0.45],
+  [6, 66, 36, 180, [], 6, 0.4],
+  [10, 74, 46, 180, [78], 7, 0.36],
+  [14, 80, 52, 180, [84], 8, 0.34],
+  [20, 84, 58, 180, [88], 9, 0.32],
+  [28, 88, 64, 180, [90, 93], 10, 0.3],
+  [40, 90, 70, 180, [92, 95], 11, 0.3],
+];
 
 /** Capas del estado `stage` (0–7). */
 export function nucleoShapes(stage: number): Shape[] {
   const out: Shape[] = [];
-  const ring = (r: number, c: string, w: number, dash?: string) => out.push({ kind: 'circle', cx: 100, cy: 100, r: r * K, stroke: c, width: w * W, dash });
-  const pg = (pts: Pt[], c: string, w: number, fill?: string, fo?: number) => out.push({ kind: 'polygon', points: P(pts), stroke: c, width: w * W, fill, fillOpacity: fo });
-  const spokes = (pts: Pt[], c: string, w: number) => pts.forEach(([x, y]) => out.push({ kind: 'line', x2: X(x), y2: X(y), stroke: c, width: w * W }));
-  const dots = (pts: Pt[], r: number, c: string) => pts.forEach(([x, y]) => out.push({ kind: 'circle', cx: X(x), cy: X(y), r: r * K, fill: c }));
-  const core = (r: number) => out.push({ kind: 'circle', cx: 100, cy: 100, r: r * K, fill: ACCENT });
-
-  switch (stage) {
-    case 0: ring(150, LN, 1.5, '2 8'); core(14); break;
-    case 1: { const t = poly(3, 110); ring(150, LN, 1.5); ring(110, T2, 1.5); spokes(t, T2, 1); dots(t, 7, INK); core(14); break; }
-    case 2: { const t = poly(3, 110); ring(150, LN, 1.5); pg(t, T2, 1.5); ring(60, LN, 1.5); spokes(t, LN, 1); dots(t, 7, INK); core(15); break; }
-    case 3: { const q = poly(4, 130), d = poly(4, 130, Math.PI / 4); ring(150, LN, 1.5); pg(q, T2, 1.5); pg(d, LN, 1.5); spokes(q, LN, 1); dots(q, 6, INK); dots(d, 4, T2); core(15); break; }
-    // Equilibrio: en la versión 1 el triángulo iba invertido; ahora apunta hacia arriba.
-    case 4: { const h = poly(6, 140), t = poly(3, 80); ring(150, LN, 1.5); pg(h, T2, 1.5); pg(t, ACCENT, 2); spokes(h, LN, 1); dots(h, 6, INK); dots(t, 5, ACCENT); core(16); break; }
-    case 5: { const h = poly(6, 130), h2 = poly(6, 130, Math.PI / 6), t = poly(3, 72); ring(160, LN, 1.5); pg(h, T2, 1.5); pg(h2, T2, 1.5); pg(t, ACCENT, 2, ACCENT, 0.12); spokes(h, LN, 1); dots(h, 6, INK); dots(t, 6, ACCENT); core(17); break; }
-    case 6: { const o = poly(12, 160), h = poly(6, 120), h2 = poly(6, 120, Math.PI / 6), t = poly(3, 70); pg(o, LN, 1.5); pg(h, T2, 1.5); pg(h2, T2, 1.5); pg(t, ACCENT, 2, ACCENT, 0.12); spokes(o, LN, 1); dots(o, 4, T2); dots(h, 6, INK); dots(t, 6, ACCENT); core(18); break; }
-    default: {
-      const o = poly(12, 160), r24 = poly(24, 185), h = poly(6, 120), h2 = poly(6, 120, Math.PI / 6), c = poly(12, 70);
-      dots(r24, 2.5, T2); pg(o, T2, 1.5); pg(h, T2, 1.5); pg(h2, T2, 1.5);
-      out.push({ kind: 'circle', cx: 100, cy: 100, r: 70 * K, fill: ACCENT, fillOpacity: 0.14, stroke: ACCENT, width: 2 * W });
-      dots(c, 3, ACCENT); spokes(o, LN, 1); dots(o, 4, INK); dots(h, 6, INK); core(20);
-    }
+  const [n, rx, ry, span, rings, core, op] = LEVELS[Math.max(0, Math.min(7, stage))];
+  if (stage === 0) out.push({ kind: 'circle', cx: 100, cy: 100, r: 78, stroke: LN, width: 0.8, dash: '1 7' });
+  for (let i = 0; i < n; i++) {
+    // Giro desigual (proporción áurea) para que las órbitas no se agrupen en rayos.
+    const rot = ((i * span) / n + (stage % 2 ? 0 : 7)) % 180;
+    out.push({ kind: 'ellipse', rx, ry, rot, stroke: ACCENT, width: 0.8, opacity: op });
   }
+  rings.forEach((r, k) => out.push({ kind: 'circle', cx: 100, cy: 100, r, stroke: ACCENT, width: k === rings.length - 1 && stage === 7 ? 1.6 : 1, opacity: 0.45 + k * 0.2 }));
+  out.push({ kind: 'circle', cx: 100, cy: 100, r: core, fill: ACCENT });
   return out;
 }
 
 /** Cuerpo SVG (sin etiqueta svg) en el lienzo 200×200, para incrustarlo en otros dibujos. */
 export function nucleoBody(stage: number): string {
   return nucleoShapes(stage).map((s) => {
-    if (s.kind === 'line') return `<line x1="100" y1="100" x2="${s.x2.toFixed(2)}" y2="${s.y2.toFixed(2)}" stroke="${s.stroke}" stroke-width="${s.width}"/>`;
-    const fill = `fill="${s.fill ?? 'none'}"${s.fill && s.fillOpacity !== undefined ? ` fill-opacity="${s.fillOpacity}"` : ''}`;
-    const stroke = s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.width}"` : '';
-    if (s.kind === 'polygon') return `<polygon points="${s.points}" ${fill}${stroke} stroke-linejoin="round"/>`;
-    return `<circle cx="${s.cx.toFixed(2)}" cy="${s.cy.toFixed(2)}" r="${s.r}" ${fill}${stroke}${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+    if (s.kind === 'ellipse') return `<ellipse cx="100" cy="100" rx="${s.rx}" ry="${s.ry}" transform="rotate(${s.rot.toFixed(1)} 100 100)" fill="none" stroke="${s.stroke}" stroke-width="${s.width}" stroke-opacity="${s.opacity}"/>`;
+    const fill = `fill="${s.fill ?? 'none'}"`;
+    const stroke = s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.width}"${s.opacity !== undefined ? ` stroke-opacity="${s.opacity}"` : ''}` : '';
+    return `<circle cx="${s.cx}" cy="${s.cy}" r="${s.r}" ${fill}${stroke}${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
   }).join('');
 }
 

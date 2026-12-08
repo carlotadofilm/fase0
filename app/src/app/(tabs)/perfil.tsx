@@ -1,164 +1,80 @@
-import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Constants from 'expo-constants';
 import { milestones } from '../../core/milestones.ts';
 import { NUCLEO_STATES, levelForXp, nucleoStateIndex, totalXp } from '../../core/progress.ts';
 import { fulfilledDays } from '../../core/streaks.ts';
-import { HABITS } from '../../content/habits.ts';
 import { useStore } from '../../state/store.tsx';
-import { Big, Body, Button, Label, Rule } from '../../ui/kit.tsx';
-import { enter } from '../../ui/motion.tsx';
-import { BadgeCard } from '../../ui/BadgeCard.tsx';
+import { Group, Row } from '../../ui/kit.tsx';
+import { Tap } from '../../ui/motion.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
-
-const LIKE_LABEL: Record<string, string> = {
-  movimiento: 'Moverme', concentración: 'Leer y aprender', creación: 'Crear', conexión: 'Estar con gente',
-  descanso: 'Descansar', reflexión: 'Pensar y escribir', entorno: 'Ordenar mi espacio', hábitos: 'Pequeñas rutinas',
-};
+import { color, font, size, space } from '../../ui/theme.ts';
+import { useTabInset } from '../../ui/useTabInset.ts';
 
 export default function Perfil() {
-  const { state, dispatch, wipeAll } = useStore();
-  const [confirmDel, setConfirmDel] = useState(false);
+  const tabInset = useTabInset();
+  const { state, dispatch } = useStore();
   const p = state.profile;
   const xp = totalXp(state.xp);
   const stage = nucleoStateIndex(xp);
   const days = fulfilledDays(state.logs, state.activeHabits);
-  const missions = Object.values(state.done).reduce((n, a) => n + a.length, 0);
   const since = Object.values(state.habitStart).sort()[0];
-  const reached = milestones(days).filter((m) => m <= days);
+  const reached = milestones(days).filter((m) => m <= days).length;
+  const sinceText = since ? new Date(since + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }) : '';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
-        {/* Cabecera tipo perfil */}
-        <Animated.View entering={enter(0)} style={s.header}>
-          <View style={s.avatar}><Nucleo stage={stage} size={104} /></View>
-          <View style={{ alignSelf: 'stretch' }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: size.margin, paddingTop: space(2), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
+        <Text style={s.title}>Perfil</Text>
+        <View style={s.header}>
+          <Tap haptic={false} accessibilityRole="button" accessibilityLabel="Abrir NÚCLEO" onPress={() => router.push('/nucleo')}><Nucleo stage={stage} size={64} still /></Tap>
+          <View style={{ flex: 1 }}>
             <Text style={s.name} numberOfLines={1}>{p.name || 'Tu perfil'}</Text>
-            <Text style={s.handle}>Nivel {levelForXp(xp)} · {NUCLEO_STATES[stage].name}</Text>
-            {since && <Text style={s.handle}>En fase0 desde {new Date(since + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</Text>}
+            <Text style={s.sub}>Nivel {levelForXp(xp)} · {NUCLEO_STATES[stage].name}</Text>
+            {sinceText ? <Text style={s.sub}>En fase0 desde {sinceText}</Text> : null}
           </View>
-        </Animated.View>
-
-        <Animated.View entering={enter(1)} style={s.stats}>
-          <Big value={days} label="Días" accent />
-          <Big value={missions} label="Misiones" />
-          <Big value={state.urges.length} label="Impulsos" />
-          <Big value={reached.length} label="Hitos" />
-        </Animated.View>
+          <Tap accessibilityRole="button" onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} style={s.edit}><Text style={s.editText}>Editar</Text></Tap>
+        </View>
 
         {p.motives.length > 0 && (
-          <Animated.View entering={enter(2)}>
-            <Text style={s.bio}>Quiero recuperar {p.motives.join(', ')}.</Text>
-          </Animated.View>
-        )}
-
-        <Button variant="ghost" label="Editar perfil" style={{ marginTop: space(4) }}
-          onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
-
-        <Rule />
-        <Label>Hábitos</Label>
-        <View style={s.pills}>
-          {state.activeHabits.map((id) => (
-            <View key={id} style={s.pill}>
-              <Text style={s.pillText}>{HABITS.find((h) => h.id === id)!.name}</Text>
-              <Text style={s.pillSub}>{p.goals[id] === 'dejar' ? 'Dejarlo' : 'Reducir'}</Text>
-            </View>
-          ))}
-        </View>
-
-        <Rule />
-        <Label>Insignias</Label>
-        <View style={s.pills}>
-          {reached.length === 0 ? <Body dim>La primera llega con tu primer día.</Body> : reached.map((m, i) => (
-            <BadgeCard key={m} days={m} index={i} size={84} currentDays={days} state="on" />
-          ))}
-        </View>
-
-        {(p.likes.length > 0 || p.triggers.length > 0 || p.moments.length > 0) && (<>
-          <Rule />
-          <Label>Cómo funcionas</Label>
-          {p.likes.length > 0 && <Row k="Te gusta" v={p.likes.map((l) => LIKE_LABEL[l] ?? l).join(' · ')} />}
-          {p.moments.length > 0 && <Row k="Momentos delicados" v={p.moments.join(' · ')} />}
-          {p.triggers.length > 0 && <Row k="Desencadenantes" v={p.triggers.join(' · ')} />}
-          <Row k="Tiempo por misión" v={`${p.availability} min · ${p.intensity === 'suave' ? 'actividad suave' : 'sin límite de actividad'}${p.social ? '' : ' · sin misiones sociales'}`} />
-        </>)}
-
-        <Rule />
-        <Label>Avisos</Label>
-        <Body dim style={{ marginTop: space(2) }}>
-          {state.reminders.enabled
-            ? `Activados · máx. ${state.reminders.maxPerDay} al día · silencio ${state.reminders.quietFrom}–${state.reminders.quietTo}.`
-            : 'Desactivados.'}
-        </Body>
-        {state.reminders.enabled && (
-          <View style={{ flexDirection: 'row', gap: space(2), marginTop: space(3) }}>
-            {[1, 2, 3].map((n) => (
-              <Button key={n} variant={state.reminders.maxPerDay === n ? 'primary' : 'ghost'} label={`${n} al día`} style={{ flex: 1 }}
-                onPress={() => dispatch({ type: 'setReminders', patch: { maxPerDay: n } })} />
-            ))}
+          <View style={s.intent}>
+            <View style={s.rule} />
+            <Text style={s.intentText}>Quiero recuperar {p.motives.length > 1 ? `${p.motives.slice(0, -1).join(', ')} y ${p.motives[p.motives.length - 1]}` : p.motives[0]}.</Text>
+            <Text style={s.intentLabel}>Tu intención</Text>
           </View>
         )}
-        {state.reminders.enabled && (
-          <Button variant="ghost" label="Desactivar avisos" style={{ marginTop: space(2) }} onPress={() => dispatch({ type: 'setReminders', patch: { enabled: false } })} />
-        )}
 
-        <Rule />
-        <Label>Tu plan</Label>
-        <Body dim style={{ marginTop: space(2) }}>{state.plan === 'pro' ? 'PRO activo (simulación).' : 'Gratis · 1 hábito a la vez.'}</Body>
-        <Button variant={state.plan === 'pro' ? 'ghost' : 'primary'} label={state.plan === 'pro' ? 'Ver mi plan' : 'Ver fase0 PRO'} style={{ marginTop: space(3) }} onPress={() => router.push('/paywall?reason=profile')} />
+        <Group title="Personalización">
+          <Row icon="list" title="Mis hábitos" value={String(state.activeHabits.length)} onPress={() => router.push('/habitos')} />
+          <Row icon="target" title="Preferencias" value={`${p.availability} min`} onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
+          <Row icon="bell" title="Avisos" value={state.reminders.enabled ? 'Activados' : 'Desactivados'} onPress={() => router.push('/avisos')} />
+          <Row icon="badge" title="Insignias" value={`${reached}`} onPress={() => router.push('/insignias')} last />
+        </Group>
 
-        <Rule />
-        <Label>Club · en preparación</Label>
-        <Body dim style={{ marginTop: space(2) }}>Personas, rituales y quedadas. Llegará después de la app.</Body>
-        <Button variant="ghost" label="Quiero enterarme" style={{ marginTop: space(3) }} onPress={() => Linking.openURL('https://fase0.app/#club')} />
+        <Group title="Suscripción">
+          <Row icon="card" title="Plan" value={state.plan === 'pro' ? 'PRO (prueba)' : 'Gratis'} onPress={() => router.push('/paywall?reason=profile')} last />
+        </Group>
 
-        <Rule />
-        <Label>Privacidad</Label>
-        <Body dim style={{ marginTop: space(2) }}>Todo se queda en este teléfono.</Body>
-        <Button variant="ghost" label="Cómo cuidamos tus datos" style={{ marginTop: space(3) }} onPress={() => router.push('/privacidad')} />
-        {confirmDel ? (
-          <View style={{ marginTop: space(4), gap: space(2) }}>
-            <Body style={{ textAlign: 'center' }}>Se borra todo. No se puede deshacer.</Body>
-            <Button label="Sí, borrar todo" onPress={async () => { await wipeAll(); router.replace('/onboarding'); }} />
-            <Button variant="ghost" label="Cancelar" onPress={() => setConfirmDel(false)} />
-          </View>
-        ) : (
-          <Button variant="ghost" label="Borrar todos mis datos" style={{ marginTop: space(3) }} onPress={() => setConfirmDel(true)} />
-        )}
-
-        <Text style={s.version}>Prototipo v{Constants.expoConfig?.version} · no es una herramienta médica</Text>
+        <Group title="Privacidad y soporte">
+          <Row icon="shield" title="Privacidad y seguridad" onPress={() => router.push('/privacidad')} />
+          <Row icon="trash" title="Gestión de datos" onPress={() => router.push('/datos')} />
+          <Row icon="help" title="Ayuda y contacto" onPress={() => router.push({ pathname: '/info', params: { tipo: 'ayuda' } })} />
+          <Row icon="info" title="Acerca de fase0" onPress={() => router.push({ pathname: '/info', params: { tipo: 'acerca' } })} last />
+        </Group>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
-  return (
-    <View style={{ marginTop: space(4) }}>
-      <Text style={s.k}>{k}</Text>
-      <Body style={{ marginTop: 2 }}>{v.charAt(0).toUpperCase() + v.slice(1)}</Body>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  header: { alignItems: 'center', gap: space(4), marginTop: space(4) },
-  avatar: { width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  name: { textAlign: 'center', fontFamily: font.display, fontSize: 34, letterSpacing: -1.4, color: color.text },
-  handle: { textAlign: 'center', fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
-  stats: { flexDirection: 'row', marginTop: space(8), paddingVertical: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line },
-  bio: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 17, lineHeight: 25, color: color.text, marginTop: space(5) },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(2), marginTop: space(4) },
-  pill: { paddingVertical: space(3), paddingHorizontal: space(4), borderRadius: 16, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line },
-  pillText: { textAlign: 'center', fontFamily: font.display, fontSize: 16, color: color.text },
-  pillSub: { textAlign: 'center', fontFamily: font.body, fontSize: 12, color: color.accent, marginTop: 2 },
-  medal: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
-  medalN: { fontFamily: font.display, fontSize: 18, color: color.onAccent },
-  k: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: color.text2 },
-  version: { textAlign: 'center', fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(10) },
+  title: { fontFamily: font.display, fontSize: 32, letterSpacing: -1.2, color: color.text },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space(4), marginTop: space(5) },
+  name: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.6, color: color.text },
+  sub: { fontFamily: font.body, fontSize: 13, color: color.text2, marginTop: 1 },
+  edit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
+  editText: { fontFamily: font.bodyMedium, fontSize: 14, color: color.accent },
+  intent: { marginTop: space(6) },
+  rule: { width: 24, height: 2, backgroundColor: color.accent, marginBottom: space(3) },
+  intentText: { fontFamily: font.displayMedium, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: color.text },
+  intentLabel: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(1) },
 });

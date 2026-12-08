@@ -1,221 +1,226 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { addDays, localDateKey } from '../../core/dates.ts';
-import { milestones, nextMilestone } from '../../core/milestones.ts';
-import { totalXp } from '../../core/progress.ts';
-import { currentStreak, dayFulfilled, fulfilledDays } from '../../core/streaks.ts';
+import { describeGoal, goalAt, unitOf } from '../../core/goals.ts';
+import { habitStats, dailyAmounts, barRatio } from '../../core/stats.ts';
+import { bestStreak, combinedStreak, dayFulfilled, fulfilledDays } from '../../core/streaks.ts';
+import { shortDay } from '../../core/text.ts';
 import { HABITS } from '../../content/habits.ts';
 import { MOODS } from '../../content/moods.ts';
 import { useStore } from '../../state/store.tsx';
-import { Big, Body, Label, Rule, Title } from '../../ui/kit.tsx';
+import { Row, Group } from '../../ui/kit.tsx';
+import { Icon } from '../../ui/Icon.tsx';
 import { Tap, enter } from '../../ui/motion.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+import { color, font, size, space } from '../../ui/theme.ts';
+import { useTabInset } from '../../ui/useTabInset.ts';
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+type Mode = 'semana' | 'mes' | 'total';
+const WD = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const CELL = 30;
 
 export default function Progreso() {
+  const tabInset = useTabInset();
   const { state } = useStore();
-  const pro = state.plan === 'pro';
+  const [mode, setMode] = useState<Mode>('semana');
   const today = localDateKey(new Date());
+  const pro = state.plan === 'pro';
   const habits = state.activeHabits;
-  const days = fulfilledDays(state.logs, habits);
-  const next = nextMilestone(days);
-  const track = milestones(Math.max(next, 30)).slice(0, 10);
   const start = Object.values(state.habitStart).sort()[0] ?? today;
-
-  // Calendario: 5 semanas terminando en la semana actual (lunes a domingo).
   const dow = (new Date().getDay() + 6) % 7;
-  const gridStart = addDays(today, -dow - 28);
-  const cells = Array.from({ length: 35 }, (_, i) => addDays(gridStart, i));
-  const total = (d: string) => habits.reduce((n, h) => n + (state.logs[h]?.[d] === 'yes' ? state.counts[h]?.[d] ?? 1 : 0), 0);
-  const counted = cells.filter((d) => d <= today && d >= start);
-  const ok = counted.filter((d) => dayFulfilled(state.logs, habits, d) === true).length;
-  const slips = counted.filter((d) => dayFulfilled(state.logs, habits, d) === false).length;
-  const unknown = counted.length - ok - slips;
-
-  // Veces por semana, últimas 6 semanas, por hábito.
   const weekStart = addDays(today, -dow);
-  const weeks = Array.from({ length: 6 }, (_, i) => addDays(weekStart, -7 * (5 - i)));
-  const perWeek = (h: string, ws: string) => Array.from({ length: 7 }, (_, k) => addDays(ws, k))
-    .reduce((n, d) => n + (state.logs[h]?.[d] === 'yes' ? state.counts[h]?.[d] ?? 1 : 0), 0);
-
-  const entries = Object.entries(state.journal).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 5);
+  const wantWeeks = mode === 'semana' ? 2 : mode === 'mes' ? 5 : 12;
+  const weeks = pro ? wantWeeks : Math.min(wantWeeks, 2);
+  const gridStart = addDays(weekStart, -7 * (weeks - 1));
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(gridStart, i));
+  const statStart = mode === 'semana' ? addDays(today, -6) : mode === 'mes' ? addDays(today, -29) : start;
+  const range = Array.from({ length: Math.round((Date.parse(today) - Date.parse(statStart)) / 86400000) + 1 }, (_, i) => addDays(statStart, i)).filter((d) => d >= start);
+  const ok = range.filter((d) => dayFulfilled(state.logs, habits, d) === true).length;
+  const off = range.filter((d) => dayFulfilled(state.logs, habits, d) === false).length;
+  const none = range.length - ok - off;
+  const streak = combinedStreak(state.logs, habits, today, start);
+  const best = bestStreak(state.logs, habits, today, start);
+  const total = fulfilledDays(state.logs, habits);
+  const data = { logs: state.logs, counts: state.counts, amounts: state.amounts, goals: state.goals };
+  const lastEntry = Object.entries(state.journal).sort((a, b) => (a[0] < b[0] ? 1 : -1))[0];
+  const hasData = ok + off > 0;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: TAB_SPACE }}>
-        <Animated.View entering={enter(0)}><Label>Progreso</Label></Animated.View>
-        <Animated.View entering={enter(1)} style={{ alignItems: 'center', marginTop: space(2) }}>
-          <Text style={s.huge}>{days}</Text>
-          <Text style={s.hugeUnit}>días cumpliendo</Text>
-        </Animated.View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: size.margin, paddingTop: space(2), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
+        <Animated.View entering={enter(0)}><Text style={s.title}>Progreso</Text></Animated.View>
 
-        {/* Camino de hitos */}
-        <Animated.View entering={enter(2)} style={s.track}>
-          <View style={s.trackLine} />
-          {track.map((m) => {
-            const reached = days >= m;
-            const isNext = m === next;
-            return (
-              <View key={m} style={{ alignItems: 'center', flex: 1 }}>
-                <View style={[s.node, reached && s.nodeOn, isNext && s.nodeNext]} />
-                <Text style={[s.nodeText, (reached || isNext) && { color: reached ? color.accent : color.text }]}>{m}</Text>
-              </View>
-            );
-          })}
-        </Animated.View>
-        <Body dim style={{ fontSize: 14 }}>Faltan {next - days} {next - days === 1 ? 'día' : 'días'} para el día {next}.</Body>
-
-        <Rule />
-        <Label>{pro ? 'Últimas 5 semanas' : 'Últimas 2 semanas'}</Label>
-        <View style={s.week}>{WEEKDAYS.map((w) => <Text key={w} style={s.wd}>{w}</Text>)}</View>
-        <Animated.View entering={enter(3)} style={s.grid}>
-          {(pro ? cells : cells.slice(-14)).map((d) => {
-            const f = d > today || d < start ? undefined : dayFulfilled(state.logs, habits, d);
-            const n = total(d);
-            return (
-              <View key={d} style={s.cellWrap} accessibilityLabel={`${d}: ${f === true ? 'cumplido' : f === false ? `${n} veces` : 'sin registro'}`}>
-                <View style={[s.cell, f === true && s.cellOk, f === false && s.cellSlip, f === null && s.cellUnknown, d === today && s.cellToday]}>
-                  {f === false ? <Text style={s.cellN}>{n}</Text> : null}
-                </View>
-              </View>
-            );
-          })}
-        </Animated.View>
-        <View style={s.legend}>
-          <Legend style={s.cellOk} label={`${ok} cumplidos`} />
-          <Legend style={s.cellSlip} label={`${slips} con tropiezo`} />
-          <Legend style={s.cellUnknown} label={`${unknown} sin registro`} />
+        <View style={s.seg} accessibilityRole="tablist">
+          {(['semana', 'mes', 'total'] as Mode[]).map((m) => (
+            <Tap key={m} haptic accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={[s.segItem, mode === m && s.segOn]}>
+              <Text style={[s.segText, mode === m && { color: color.text }]}>{m === 'semana' ? 'Semana' : m === 'mes' ? 'Mes' : 'Total'}</Text>
+            </Tap>
+          ))}
         </View>
+
+        <Animated.View entering={enter(1)} style={s.summary}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space(2) }}>
+            <Text style={s.big}>{mode === 'total' ? total : ok}</Text>
+            <Text style={s.bigUnit}>{mode === 'total' ? (total === 1 ? 'día cumplido en total' : 'días cumplidos en total') : `${ok === 1 ? 'día en objetivo' : 'días en objetivo'} · ${mode === 'semana' ? 'últimos 7 días' : 'últimos 30 días'}`}</Text>
+          </View>
+          <View style={s.stats}>
+            <Stat value={streak} label="racha" accent />
+            <Stat value={best} label="mejor racha" />
+            <Stat value={off} label="fuera del objetivo" />
+            <Stat value={none} label="sin registro" />
+          </View>
+        </Animated.View>
+
+        <View style={s.wd}>{WD.map((w) => <Text key={w} style={s.wdText}>{w}</Text>)}</View>
+        <View style={s.grid}>
+          {cells.map((d) => {
+            const f = d > today || d < start ? null : dayFulfilled(state.logs, habits, d);
+            const future = d > today;
+            return <Cell key={d} day={d} state={future ? 'future' : d < start ? 'future' : f === true ? 'ok' : f === false ? 'off' : 'none'} />;
+          })}
+        </View>
+        <View style={s.legend}>
+          <Legend state="ok" label="En objetivo" /><Legend state="off" label="Fuera" /><Legend state="none" label="Sin registro" /><Legend state="future" label="Futuro" />
+        </View>
+        {!pro && wantWeeks > 2 && (
+          <Tap accessibilityRole="button" onPress={() => router.push('/paywall?reason=stats')} style={{ marginTop: space(3) }}>
+            <Text style={s.proNote}>Calendario completo con PRO</Text>
+          </Tap>
+        )}
+
+        {!hasData && (
+          <Text style={s.empty}>Las estadísticas aparecerán a medida que hagas registros. Mientras tanto, no se muestra nada que no sea real.</Text>
+        )}
 
         {habits.map((h) => {
           const name = HABITS.find((x) => x.id === h)!.name;
-          const counts = weeks.map((w) => perWeek(h, w));
-          const lock = !pro;
-          const max = Math.max(3, ...counts);
-          const thisW = counts[5], lastW = counts[4];
+          const unit = unitOf(h);
+          const g = goalAt(state.goals[h], today);
+          const weekDays = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).filter((d) => d >= start);
+          const periodDays = range;
+          const st = habitStats(h, periodDays, data);
+          // Barras: por día en la semana; por semana en mes y total.
+          const bars = mode === 'semana'
+            ? weekDays.map((d) => ({ label: WD[(new Date(d + 'T12:00:00').getDay() + 6) % 7], v: dailyAmounts(h, [d], data)[0] }))
+            : Array.from({ length: weeks }, (_, i) => { const ws = addDays(gridStart, i * 7); const days = Array.from({ length: 7 }, (_, k) => addDays(ws, k)).filter((d) => d <= today); const a = dailyAmounts(h, days, data); const rec = a.filter((x) => x !== undefined) as number[]; return { label: shortDay(ws), v: rec.length ? rec.reduce((x, y) => x + y, 0) : undefined }; });
+          const limit = g && g.kind !== 'abstain' && mode === 'semana' ? g.limit : 0;
+          const max = Math.max(limit, ...bars.map((b) => b.v ?? 0), 1);
+          const showBars = pro && bars.some((b) => b.v !== undefined);
+          const unitLabel = unit === 'minutos' ? 'min' : unit === 'veces' ? 'veces' : '';
           return (
-            <View key={h}>
-              <Rule />
-              <Text style={s.habit}>{name}</Text>
-              <Text style={s.habitGoal}>{state.profile.goals[h] === 'dejar' ? 'Objetivo: dejarlo' : 'Objetivo: reducir'}</Text>
-              <View style={{ flexDirection: 'row', marginTop: space(4) }}>
-                <Big value={currentStreak(state.logs[h] ?? {}, today, state.habitStart[h] ?? today)} label="Racha" accent />
-                <Big value={thisW} label="Veces esta semana" />
-                <Big value={lastW} label="La anterior" />
+            <View key={h} style={s.habit}>
+              <View style={s.habitHead}>
+                <Text style={s.habitName}>{name}</Text>
+                <Text style={s.habitGoal}>{describeGoal(g, h)}</Text>
               </View>
-              {lock ? (
-                <Tap onPress={() => router.push('/paywall?reason=stats')} accessibilityRole="button" style={s.lockCard}>
-                  <Text style={s.lockTitle}>Barras de 6 semanas · PRO</Text>
-                  <Text style={s.lockSub}>Mira cómo evoluciona cada hábito semana a semana.</Text>
-                </Tap>
-              ) : (<>
-              <View style={s.bars}>
-                {counts.map((c, i) => (
-                  <View key={i} style={{ flex: 1, alignItems: 'center', gap: space(1) }}>
-                    <Text style={s.barN}>{c}</Text>
-                    <View style={s.barTrack}><View style={[s.barFill, { height: `${(c / max) * 100}%` }, i === 5 && { backgroundColor: color.text }]} /></View>
-                    <Text style={s.barL}>{i === 5 ? 'Esta' : `−${5 - i}`}</Text>
-                  </View>
-                ))}
-              </View>
-              <Body dim style={{ fontSize: 13 }}>
-                {thisW < lastW ? `${lastW - thisW} veces menos que la semana pasada.` : thisW === 0 ? 'Ninguna vez esta semana.' : 'Veces registradas por semana.'}
-              </Body>
-              </>)}
+              {st.recorded === 0 ? (
+                <Text style={s.habitLine}>Sin registros en este periodo.</Text>
+              ) : (
+                <Text style={s.habitLine}>
+                  {st.within} de {st.recorded} {st.recorded === 1 ? 'día registrado' : 'días registrados'} dentro del objetivo
+                  {unit !== 'sino' ? ` · ${unit === 'minutos' ? `media ${st.average} min` : `${st.total} ${st.total === 1 ? 'vez' : 'veces'} en total`}` : ''}.
+                </Text>
+              )}
+              {!pro && st.recorded > 0 ? (
+                <Tap accessibilityRole="button" onPress={() => router.push('/paywall?reason=stats')}><Text style={s.proNote}>Gráficos por hábito con PRO</Text></Tap>
+              ) : showBars ? (
+                <View style={s.bars}>
+                  {limit > 0 && <View style={[s.limit, { bottom: 18 + barRatio(limit, max) * 80 }]} />}
+                  {bars.map((b, i) => (
+                    <View key={i} style={s.barCol} accessibilityLabel={`${b.label}: ${b.v === undefined ? 'sin registro' : `${b.v} ${unitLabel}`}`}>
+                      <Text style={s.barN}>{b.v ?? ''}</Text>
+                      <View style={s.barTrack}>
+                        {b.v === undefined ? <View style={s.barNone} /> : b.v === 0 ? <View style={s.barZero} /> : <View style={[s.barFill, { height: Math.max(3, barRatio(b.v, max) * 80) }]} />}
+                      </View>
+                      <Text style={s.barL}>{b.label}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
             </View>
           );
         })}
 
-        <Rule />
-        <Label>Diario</Label>
-        {entries.length === 0 ? (
-          <Body dim style={{ marginTop: space(3) }}>Aún no hay entradas.</Body>
-        ) : entries.map(([d, e]) => (
-          <View key={d} style={s.entry}>
-            <Text style={s.entryDate}>{new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
-            <View style={{ alignSelf: 'stretch' }}>
-              <Text style={s.entryMood}>{MOODS[e.mood - 1] ?? 'Sin valorar'}</Text>
-              {e.note ? <Body dim style={{ fontSize: 14 }} numberOfLines={3}>{e.note}</Body> : null}
-            </View>
-          </View>
-        ))}
-
-        {state.urges.length > 0 && (() => {
-          const tally = (key: 'trigger' | 'alt') => {
-            const m: Record<string, number> = {};
-            state.urges.forEach((u) => { const v = u[key]; if (v) m[v] = (m[v] ?? 0) + 1; });
-            return Object.entries(m).sort((a, b) => b[1] - a[1])[0];
-          };
-          const top = tally('trigger');
-          const rated = state.urges.filter((u) => u.alt && u.helped);
-          const best: Record<string, number[]> = {};
-          rated.forEach((u) => { (best[u.alt!] ??= []).push(u.helped!); });
-          const bestAlt = Object.entries(best).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length] as const).sort((a, b) => b[1] - a[1])[0];
-          if (!top && !bestAlt) return null;
-          return (
-            <>
-              <Rule />
-              <Label>Tus impulsos</Label>
-              {top && <Body dim style={{ marginTop: space(2) }}>Lo que más los dispara: {top[0]} ({top[1]} {top[1] === 1 ? 'vez' : 'veces'}).</Body>}
-              {bestAlt && <Body dim style={{ marginTop: space(2) }}>Lo que mejor te ha funcionado: «{bestAlt[0]}» ({bestAlt[1].toFixed(1)} de 5).</Body>}
-            </>
-          );
-        })()}
-        <Rule />
-        <View style={{ flexDirection: 'row' }}>
-          <Big value={totalXp(state.xp)} label="XP total" />
-          <Big value={Object.values(state.done).reduce((n, a) => n + a.length, 0)} label="Misiones" />
-          <Big value={state.urges.length} label="Impulsos atendidos" />
-        </View>
+        <Group title="Más">
+          <Row icon="clock" title="Historial" onPress={() => router.push('/historial')} />
+          <Row icon="book" title="Diario" value={lastEntry ? `${shortDay(lastEntry[0])} · ${MOODS[lastEntry[1].mood - 1] ?? 'sin ánimo'}` : 'Sin entradas'} onPress={() => router.push('/diario')} last />
+        </Group>
+        <Group title="Impulsos">
+          <Row title="Atendidos" value={String(state.urges.length)} />
+          <Row title="Te ayudaron (4–5 de 5)" value={String(state.urges.filter((u) => (u.helped ?? 0) >= 4).length)} last />
+        </Group>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Legend({ style, label }: { style: object; label: string }) {
+function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
-      <View style={[{ width: 12, height: 12, borderRadius: 3 }, style]} />
+    <View style={{ flex: 1 }}>
+      <Text style={[s.sVal, accent && { color: color.accent }]}>{value}</Text>
+      <Text style={s.sLabel}>{label}</Text>
+    </View>
+  );
+}
+
+type CellState = 'ok' | 'off' | 'none' | 'future';
+// Cada estado se distingue por la forma, no solo por el color: relleno con check, borde con aspa, borde discontinuo, punto.
+function Cell({ day, state }: { day: string; state: CellState }) {
+  const label = { ok: 'en objetivo', off: 'fuera del objetivo', none: 'sin registro', future: 'futuro' }[state];
+  return (
+    <View style={s.cellWrap} accessible accessibilityLabel={`${shortDay(day)}: ${label}`}>
+      {state === 'ok' && <View style={[s.cell, { backgroundColor: color.accent }]}><Icon name="check" size={14} tint={color.onAccent} width={2.4} /></View>}
+      {state === 'off' && <View style={[s.cell, { borderWidth: 1.5, borderColor: color.text2 }]}><Icon name="close" size={12} tint={color.text2} /></View>}
+      {state === 'none' && <View style={[s.cell, { borderWidth: 1.5, borderColor: color.line, borderStyle: 'dashed' }]} />}
+      {state === 'future' && <View style={s.dot} />}
+    </View>
+  );
+}
+function Legend({ state, label }: { state: CellState; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1) }}>
+      <View style={{ transform: [{ scale: 0.55 }], width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}><Cell day="2026-01-01" state={state} /></View>
       <Text style={s.legendText}>{label}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  huge: { textAlign: 'center', fontFamily: font.display, fontSize: 96, lineHeight: 100, letterSpacing: -5, color: color.accent },
-  hugeUnit: { textAlign: 'center', fontFamily: font.display, fontSize: 20, lineHeight: 24, color: color.text, letterSpacing: -0.4, paddingBottom: space(3) },
-  track: { flexDirection: 'row', marginTop: space(8), marginBottom: space(4) },
-  trackLine: { position: 'absolute', left: '5%', right: '5%', top: 6, height: 1, backgroundColor: color.line },
-  node: { width: 13, height: 13, borderRadius: 7, borderWidth: 1, borderColor: color.text2, backgroundColor: color.bg },
-  nodeOn: { backgroundColor: color.accent, borderColor: color.accent },
-  nodeNext: { borderColor: color.text, borderWidth: 2 },
-  nodeText: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2, marginTop: space(2) },
-  week: { flexDirection: 'row', marginTop: space(4) },
-  wd: { flex: 1, textAlign: 'center', fontFamily: font.displayMedium, fontSize: 11, color: color.text2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space(2) },
-  cellWrap: { width: `${100 / 7}%`, padding: 3 },
-  cell: { aspectRatio: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-  cellOk: { backgroundColor: color.accent },
-  cellSlip: { borderWidth: 1, borderColor: color.text2, backgroundColor: color.surface },
-  cellUnknown: { borderWidth: 1, borderColor: color.line, borderStyle: 'dashed' },
-  cellToday: { borderWidth: 2, borderColor: color.text },
-  cellN: { fontFamily: font.display, fontSize: 14, color: color.text },
-  lockCard: { marginTop: space(4), padding: space(4), borderRadius: 16, borderWidth: 1, borderColor: color.accent, borderStyle: 'dashed' },
-  lockTitle: { fontFamily: font.display, fontSize: 16, color: color.accent },
-  lockSub: { fontFamily: font.body, fontSize: 13, color: color.text2, marginTop: 2 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(4), marginTop: space(3) },
-  legendText: { fontFamily: font.body, fontSize: 13, color: color.text2 },
-  habit: { textAlign: 'center', fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: color.text },
-  habitGoal: { textAlign: 'center', fontFamily: font.body, fontSize: 14, color: color.text2, marginTop: 2 },
-  bars: { flexDirection: 'row', gap: space(2), height: 130, marginTop: space(5), marginBottom: space(2) },
-  barN: { fontFamily: font.displayMedium, fontSize: 12, color: color.text2 },
-  barTrack: { flex: 1, width: '70%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: color.surface, overflow: 'hidden' },
-  barFill: { width: '100%', backgroundColor: color.text2, borderRadius: 6 },
-  barL: { fontFamily: font.displayMedium, fontSize: 11, color: color.text2 },
-  entry: { alignItems: 'center', gap: space(1), paddingVertical: space(4), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  entryDate: { textAlign: 'center', fontFamily: font.displayMedium, fontSize: 12, color: color.text2, textTransform: 'uppercase', letterSpacing: 0.5 },
-  entryMood: { textAlign: 'center', fontFamily: font.display, fontSize: 18, color: color.text },
+  title: { fontFamily: font.display, fontSize: 32, letterSpacing: -1.2, color: color.text },
+  seg: { flexDirection: 'row', backgroundColor: color.surface, borderRadius: 12, padding: 3, marginTop: space(4) },
+  segItem: { flex: 1, minHeight: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: color.line },
+  segText: { fontFamily: font.bodyMedium, fontSize: 13, color: color.text2 },
+  summary: { marginTop: space(5) },
+  big: { fontFamily: font.display, fontSize: 48, letterSpacing: -2, color: color.text },
+  bigUnit: { fontFamily: font.body, fontSize: 14, color: color.text2, flexShrink: 1 },
+  stats: { flexDirection: 'row', marginTop: space(3), marginBottom: space(5) },
+  sVal: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.6, color: color.text },
+  sLabel: { fontFamily: font.body, fontSize: 11, color: color.text2, marginTop: 1 },
+  wd: { flexDirection: 'row' },
+  wdText: { flex: 1, textAlign: 'center', fontFamily: font.body, fontSize: 11, color: color.text2, marginBottom: space(1) },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cellWrap: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 3 },
+  cell: { width: CELL, height: CELL, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: color.line, marginVertical: CELL / 2 - 2 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space(3), marginTop: space(2) },
+  legendText: { fontFamily: font.body, fontSize: 11, color: color.text2 },
+  proNote: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, minHeight: 32, paddingTop: space(1) },
+  empty: { fontFamily: font.body, fontSize: 14, lineHeight: 21, color: color.text2, marginTop: space(6) },
+  habit: { marginTop: space(6), paddingTop: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  habitHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(3) },
+  habitName: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.5, color: color.text, flexShrink: 1 },
+  habitGoal: { fontFamily: font.body, fontSize: 12, color: color.text2 },
+  habitLine: { fontFamily: font.body, fontSize: 13, lineHeight: 19, color: color.text2, marginTop: space(2) },
+  bars: { flexDirection: 'row', gap: space(2), marginTop: space(3), height: 130, alignItems: 'flex-end' },
+  limit: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderTopColor: color.text2, borderStyle: 'dashed', opacity: 0.6 },
+  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 2, height: '100%' },
+  barN: { fontFamily: font.body, fontSize: 10, color: color.text2, height: 14 },
+  barTrack: { width: '70%', height: 80, justifyContent: 'flex-end' },
+  barFill: { width: '100%', backgroundColor: color.text2, borderRadius: 4 },
+  barZero: { width: "100%", height: 2, borderRadius: 1, backgroundColor: color.text2 },
+  barNone: { width: '100%', height: 0, borderTopWidth: 1, borderTopColor: color.line, borderStyle: 'dashed' },
+  barL: { fontFamily: font.body, fontSize: 10, color: color.text2, height: 16 },
 });

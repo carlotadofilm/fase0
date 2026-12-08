@@ -43,3 +43,15 @@ Con 1 y 3 resueltos: crear repo, mover docs, iniciar Fase 1 (tokens de diseño +
 - Misiones: 30 únicas (test), hasta 3 cambios al día sin repetir.
 - Bloqueo opcional Face ID/código (solo app nativa) y pantalla /privacidad con textos honestos.
 - Pendiente: probar en iPhone vía Expo Go (falta EXPO_TOKEN), cifrado SQLCipher, revisión legal de textos.
+
+## UI 2.0 (07/12) — rediseño completo en una entrega
+Hecho (26 tests en verde, tsc sin errores, capturas web a 390×844): tokens + barra flotante + safe areas; Hoy nueva (NÚCLEO, XP, métricas, filas de misión, impulso fijo, Silencio en la cabecera); detalle de misión y confirmación por toque con «Deshacer»; datos v2 (objetivo y unidad por hábito, migración sin pérdida `core/migrate.ts`, `core/goals.ts`, `core/stats.ts`); registro por hábito (veces / minutos / sí-no, hasta 7 días atrás); Progreso con selector semana/mes/total, mapa de constancia con 4 estados no solo por color, mejor racha, barras proporcionales y estados vacíos; diario con lista, edición y borrado; historial; Perfil estilo ajustes con subpantallas; Fases con línea de tiempo; colección de insignias (bloqueadas atenuadas); NÚCLEO 2.0 (órbitas elípticas, 8 estados, vista inmersiva); impulso inmersivo; modo Silencio.
+Pendiente: probar en iPhone (Expo Go); Face ID no se reintroduce; metas por franjas horarias y periodos de concentración con inicio/fin quedan para después; cifrado SQLCipher y RevenueCat siguen pendientes.
+Aviso web: la geometría del NÚCLEO cambió (`app/src/ui/nucleoShapes.ts`); los SVG de `docs/brand/nucleo/` están regenerados y la web debe actualizarse.
+
+
+## 07/12 · Historial y movimiento
+- NÚCLEO: dos capas de órbitas girando en sentidos opuestos (90 s y 140 s) + respiración suave; respeta «reducir movimiento».
+- Historial: pantalla `dia` (hábitos, misiones, impulsos y diario de cualquier día, con flechas), Historial por meses desde el primer día, Diario por meses; el registro de días pasados llega a 90 días.
+- Pantalla del saludo diario con acceso a «Tengo un impulso».
+- Pruebas de usuario simuladas (Playwright, 15 comprobaciones): nuevo, 40 días de historial, impulso, datos.

@@ -1,131 +1,98 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { STAGES, milestones, nextMilestone, stageIndex } from '../../core/milestones.ts';
+import { STAGES, milestones, stageIndex } from '../../core/milestones.ts';
 import { NUCLEO_STATES, nucleoStateIndex, totalXp } from '../../core/progress.ts';
-import { NUCLEO_TEXT } from '../../content/nucleo.ts';
-import { BadgeCard } from '../../ui/BadgeCard.tsx';
-import { Nucleo } from '../../ui/Nucleo.tsx';
+import { remainingDays } from '../../core/text.ts';
 import { fulfilledDays } from '../../core/streaks.ts';
 import { useStore } from '../../state/store.tsx';
-import { AlignContext, Body, Label, Rule, Title } from '../../ui/kit.tsx';
-import { ProgressBar, enter } from '../../ui/motion.tsx';
-import { TAB_SPACE, color, font, space } from '../../ui/theme.ts';
+import { Icon } from '../../ui/Icon.tsx';
+import { Nucleo } from '../../ui/Nucleo.tsx';
+import { ProgressBar, Tap, enter } from '../../ui/motion.tsx';
+import { color, font, size, space } from '../../ui/theme.ts';
+import { useTabInset } from '../../ui/useTabInset.ts';
 
 export default function Fases() {
+  const tabInset = useTabInset();
   const { state } = useStore();
-  const { width } = useWindowDimensions();
   const days = fulfilledDays(state.logs, state.activeHabits);
   const xp = totalXp(state.xp);
-  const cur = nucleoStateIndex(xp);
-  const stage = stageIndex(days);
-  const next = nextMilestone(days);
-  const ms = milestones(Math.max(400, next));
-  const cardW = Math.min(width - space(12), 330);
-  const badgeW = Math.floor((Math.min(width, 430) - space(12) - space(2) * 2) / 3);
-  const gap = space(3);
-  const [sel, setSel] = useState(cur);
-  const nextXp = NUCLEO_STATES[cur + 1]?.minXp;
-  const into = nextXp ? (xp - NUCLEO_STATES[cur].minXp) / (nextXp - NUCLEO_STATES[cur].minXp) : 1;
+  const cur = stageIndex(days);
+  const nuc = nucleoStateIndex(xp);
+  const stage = STAGES[cur];
+  const next = STAGES[cur + 1];
+  const into = next ? (days - stage.from) / (next.from - stage.from) : 1;
+  const reached = milestones(days).filter((m) => m <= days).length;
 
   return (
-    <AlignContext.Provider value="left">
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: TAB_SPACE }}>
-        <View style={{ paddingHorizontal: space(6), paddingTop: space(2) }}>
-          <Animated.View entering={enter(0)}><Label>Fases del NÚCLEO</Label></Animated.View>
-          <Animated.View entering={enter(1)}><Title size="l" style={{ marginTop: space(3) }}>Tu NÚCLEO{'\n'}evoluciona contigo.</Title></Animated.View>
-          <Body dim style={{ marginTop: space(2) }}>Desliza para ver los ocho.</Body>
-        </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: size.margin, paddingTop: space(2), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
+        <Animated.View entering={enter(0)}><Text style={s.title}>Tu camino</Text></Animated.View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + gap} decelerationRate="fast"
-          contentContainerStyle={{ paddingHorizontal: space(6), gap, paddingVertical: space(5) }}
-          contentOffset={{ x: cur * (cardW + gap), y: 0 }}
-          onScroll={(e) => setSel(Math.max(0, Math.min(7, Math.round(e.nativeEvent.contentOffset.x / (cardW + gap)))))} scrollEventThrottle={32}>
-          {NUCLEO_STATES.map((st, i) => {
-            const here = i === cur, got = i < cur, locked = i > cur;
+        <Animated.View entering={enter(1)} style={{ marginTop: space(6) }}>
+          <Text style={s.kicker}>Fase actual</Text>
+          <Text style={s.phase}>{cur + 1} · {stage.name}</Text>
+          <Text style={s.purpose}>{stage.text}</Text>
+          <View style={{ marginTop: space(4) }}><ProgressBar value={Math.max(0, Math.min(1, into))} width="100%" /></View>
+          <Text style={s.progressText}>{next ? `${remainingDays(Math.max(0, next.from - days))} para la fase ${cur + 2}` : 'Última fase: se cuida, no termina.'}</Text>
+        </Animated.View>
+
+        <View style={s.timeline}>
+          {STAGES.map((st, i) => {
+            const done = i < cur, here = i === cur;
             return (
-              <View key={st.name} style={[s.card, { width: cardW }, here && { borderColor: color.accent }]}
-                accessibilityLabel={`Estado ${i + 1}, ${st.name}. ${here ? 'Estás aquí' : got ? 'Conseguido' : `Se desbloquea con ${st.minXp} XP`}`}>
-                <Text style={s.cardN}>Estado {i + 1} de 8</Text>
-                <View style={[s.art, locked && { opacity: 0.2 }]}><Nucleo stage={i} size={cardW - space(16)} still={!here} /></View>
-                <Text style={[s.cardName, locked && { color: color.text2 }]}>{st.name}</Text>
-                <Text style={s.cardText}>{NUCLEO_TEXT[i]}</Text>
-                <View style={[s.pill, here && s.pillOn]}>
-                  <Text style={[s.pillText, here && { color: color.onAccent }]}>{here ? `Estás aquí · ${xp} XP` : got ? 'Conseguido ✓' : `Con ${st.minXp.toLocaleString('es-ES')} XP`}</Text>
+              <Animated.View key={st.name} entering={enter(i + 2)} style={[s.step, !done && !here && { opacity: 0.6 }]}
+                accessible accessibilityLabel={`Fase ${i + 1}, ${st.name}. ${here ? 'En curso' : done ? 'Completada' : `Se desbloquea al llegar al día ${st.from}`}. ${st.text}`}>
+                <View style={s.rail}>
+                  <View style={[s.node, done && { backgroundColor: color.accent, borderColor: color.accent }, here && { borderColor: color.accent, borderWidth: 2 }]}>
+                    {done && <Icon name="check" size={9} tint={color.onAccent} width={3} />}
+                  </View>
+                  {i < STAGES.length - 1 && <View style={s.line} />}
                 </View>
-              </View>
-            );
-          })}
-        </ScrollView>
-        <View style={s.dots}>
-          {NUCLEO_STATES.map((_, i) => <View key={i} style={[s.dotp, i === sel && { backgroundColor: color.accent, width: 18 }]} />)}
-        </View>
-
-        <View style={{ paddingHorizontal: space(6) }}>
-          <View style={s.lv}>
-            <Text style={s.lvText}>Hacia {NUCLEO_STATES[cur + 1]?.name ?? 'tu mejor versión'}</Text>
-            <Text style={s.lvText}>{nextXp ? `${xp} / ${nextXp} XP` : `${xp} XP`}</Text>
-          </View>
-          <View style={{ marginTop: space(2) }}><ProgressBar value={into} width="100%" /></View>
-
-          <Rule />
-          <Label>Etapas del camino</Label>
-          <Body dim style={{ fontSize: 14, marginTop: space(2) }}>No hay final: la última se cuida.</Body>
-          <View style={s.stages}>
-            {STAGES.map((st, i) => (
-              <View key={st.name} style={[s.stage, i === stage && { borderColor: color.accent }]}>
-                <Text style={[s.stageName, i === stage ? { color: color.accent } : i > stage && { color: color.text2 }]}>{st.name}</Text>
-                <Text style={s.stageDay}>{i === stage ? 'Estás aquí' : i < stage ? '✓' : `Día ${st.from}`}</Text>
-              </View>
-            ))}
-          </View>
-
-          <Rule />
-          <Label>Insignias</Label>
-        <Body dim style={{ fontSize: 14, marginTop: space(2) }}>Toca una para ver cómo se consigue.</Body>
-        <View style={s.badges}>
-          {ms.slice(0, 18).map((m, i) => {
-            const on = days >= m, isNext = m === next;
-            return (
-              <View key={m} style={s.badge}>
-                <BadgeCard days={m} index={i} size={badgeW} currentDays={days} state={on ? 'on' : isNext ? 'next' : 'hidden'} />
-              </View>
+                <View style={{ flex: 1, paddingBottom: space(5) }}>
+                  <Text style={s.stepName}>{i + 1} · {st.name}  <Text style={[s.stepState, here && { color: color.accent }]}>{here ? 'En curso' : done ? 'Completada' : `Desde el día ${st.from}`}</Text></Text>
+                  <Text style={s.stepText}>{st.text}</Text>
+                </View>
+              </Animated.View>
             );
           })}
         </View>
-        <Body dim style={{ fontSize: 13, marginTop: space(3) }}>Tras el día 365, una nueva cada 100.</Body>
-        </View>
+
+        <Tap accessibilityRole="button" onPress={() => router.push('/nucleo')} style={s.link}>
+          <Nucleo stage={nuc} size={36} still />
+          <View style={{ flex: 1 }}><Text style={s.linkTitle}>Evoluciones del NÚCLEO</Text><Text style={s.linkSub}>{NUCLEO_STATES[nuc].name} · estado {nuc + 1} de 8</Text></View>
+          <Icon name="chev" size={16} tint={color.line} />
+        </Tap>
+        <Tap accessibilityRole="button" onPress={() => router.push('/insignias')} style={s.link}>
+          <View style={s.linkIcon}><Icon name="badge" size={20} tint={color.text2} /></View>
+          <View style={{ flex: 1 }}><Text style={s.linkTitle}>Insignias</Text><Text style={s.linkSub}>{reached} conseguidas</Text></View>
+          <Icon name="chev" size={16} tint={color.line} />
+        </Tap>
+
+        <Text style={s.legend}>Las fases cuentan días cumplidos. El nivel, la experiencia de las misiones. El NÚCLEO es la imagen de ese progreso.</Text>
       </ScrollView>
     </SafeAreaView>
-    </AlignContext.Provider>
   );
 }
 
 const s = StyleSheet.create({
-  card: { borderRadius: 24, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, padding: space(5), alignItems: 'center' },
-  cardN: { fontFamily: font.displayMedium, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: color.text2 },
-  art: { marginVertical: space(3) },
-  cardName: { fontFamily: font.display, fontSize: 28, letterSpacing: -1, color: color.text, textAlign: 'center' },
-  cardText: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.text2, textAlign: 'center', marginTop: space(1), minHeight: 40 },
-  pill: { marginTop: space(3), paddingVertical: space(2), paddingHorizontal: space(4), borderRadius: 16, borderWidth: 1, borderColor: color.line },
-  pillOn: { backgroundColor: color.accent, borderColor: color.accent },
-  pillText: { fontFamily: font.displayMedium, fontSize: 13, color: color.text2 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: space(1.5), marginBottom: space(5) },
-  dotp: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.line },
-  lv: { flexDirection: 'row', justifyContent: 'space-between' },
-  lvText: { fontFamily: font.displayMedium, fontSize: 14, color: color.text2 },
-  stages: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(4) },
-  stage: { borderWidth: 1, borderColor: color.line, borderRadius: 16, paddingVertical: space(2), paddingHorizontal: space(3) },
-  stageName: { fontFamily: font.display, fontSize: 16, color: color.text },
-  stageDay: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: 1 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), justifyContent: 'center', marginTop: space(4) },
-  badge: { alignItems: 'center', justifyContent: 'center' },
-  badgeOn: { backgroundColor: color.accent, borderColor: color.accent },
-  badgeNext: { borderColor: color.text, borderWidth: 1.5 },
-  badgeN: { fontFamily: font.display, fontSize: 30, letterSpacing: -1, color: color.text },
-  lock: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
-  lockDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: color.text2, opacity: 0.6 },
-  badgeL: { fontFamily: font.displayMedium, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, color: color.text2 },
+  title: { fontFamily: font.display, fontSize: 32, letterSpacing: -1.2, color: color.text },
+  kicker: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent },
+  phase: { fontFamily: font.display, fontSize: 28, letterSpacing: -0.9, color: color.text, marginTop: space(1) },
+  purpose: { fontFamily: font.body, fontSize: 15, lineHeight: 22, color: color.text2, marginTop: space(1) },
+  progressText: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(2) },
+  timeline: { marginTop: space(8) },
+  step: { flexDirection: 'row', gap: space(4) },
+  rail: { alignItems: 'center', width: 14 },
+  node: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center', marginTop: 3 },
+  line: { flex: 1, width: 1, backgroundColor: color.line, marginTop: 4 },
+  stepName: { fontFamily: font.display, fontSize: 17, letterSpacing: -0.3, color: color.text },
+  stepState: { fontFamily: font.body, fontSize: 12, letterSpacing: 0, color: color.text2 },
+  stepText: { fontFamily: font.body, fontSize: 13, lineHeight: 19, color: color.text2, marginTop: 2 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 60, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  linkIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  linkTitle: { fontFamily: font.bodyMedium, fontSize: 16, color: color.text },
+  linkSub: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: 1 },
+  legend: { fontFamily: font.body, fontSize: 12, lineHeight: 18, color: color.text2, marginTop: space(6) },
 });
