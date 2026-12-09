@@ -29,7 +29,6 @@ export default function Diario() {
         contentContainerStyle={{ paddingHorizontal: size.margin, paddingBottom: space(10) }}
         ListHeaderComponent={
           <View style={{ paddingBottom: space(4) }}>
-            <Body dim style={{ textAlign: 'left' }}>Solo lo ves tú. No sale de tu teléfono.</Body>
             <Button label={state.journal[today] ? 'Editar la entrada de hoy' : 'Escribir hoy'} onPress={() => router.push({ pathname: '/entrada', params: { day: today } })} style={{ marginTop: space(4) }} />
           </View>
         }
@@ -38,7 +37,7 @@ export default function Diario() {
           <Tap accessibilityRole="button" onPress={() => router.push({ pathname: '/dia', params: { day: d } })} style={s.row}>
             <View style={{ flex: 1 }}>
               <Text style={s.date}>{cap(new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</Text>
-              <Text style={s.mood}>{MOODS[e.mood - 1] ?? 'Sin ánimo'}</Text>
+              <Text style={s.mood}>{[MOODS[e.mood - 1], e.audio ? 'Nota de voz' : ''].filter(Boolean).join(' · ') || 'Sin ánimo'}</Text>
               {e.note ? <Text style={s.note} numberOfLines={2}>{e.note}</Text> : null}
             </View>
             <Icon name="chev" size={16} tint={color.line} />

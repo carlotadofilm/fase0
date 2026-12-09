@@ -6,10 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { addDays, localDateKey } from '../core/dates.ts';
 import { amountOn, describeGoal, goalAt, meets, unitOf } from '../core/goals.ts';
 import { shortDay } from '../core/text.ts';
-import { HABITS } from '../content/habits.ts';
+import { habitById } from '../content/habits.ts';
 import { useStore } from '../state/store.tsx';
 import { Button, Header } from '../ui/kit.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { HabitIcon } from '../ui/HabitIcon.tsx';
 import { Tap } from '../ui/motion.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
 
@@ -32,7 +33,7 @@ export default function Registro() {
             <Tap accessibilityLabel="Día siguiente" disabled={day === today} onPress={() => setDay(addDays(day, 1))} style={[s.arrow, day === today && { opacity: 0.3 }]}><View style={{ transform: [{ scaleX: -1 }] }}><Icon name="back" size={20} tint={color.text} /></View></Tap>
           </View>
           {state.activeHabits.map((id) => <HabitEntry key={`${id}:${day}`} habitId={id} day={day} />)}
-          <Text style={s.note}>Solo se guarda en tu teléfono. Lo que no registres no cuenta como éxito ni como fallo.</Text>
+          <Text style={s.note}>Lo que no registres no cuenta como éxito ni como fallo.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -41,20 +42,22 @@ export default function Registro() {
 
 function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
   const { state, dispatch } = useStore();
-  const habit = HABITS.find((h) => h.id === habitId)!;
+  const habit = habitById(habitId)!;
   const unit = unitOf(habitId);
+  const pos = !!habit.positive;
   const goal = goalAt(state.goals[habitId], day);
   const saved = amountOn(state.logs, state.counts, state.amounts, habitId, day);
   const [text, setText] = useState(saved !== undefined ? String(saved) : '');
   useEffect(() => { setText(saved !== undefined ? String(saved) : ''); }, [saved]);
   const n = text === '' ? undefined : Math.max(0, Math.min(unit === 'minutos' ? 1440 : 99, parseInt(text, 10) || 0));
   const save = (v: number) => dispatch({ type: 'logAmount', habitId, day, amount: v });
-  const result = saved === undefined || !goal ? null : meets(goal.kind, goal.limit, saved) ? 'Dentro del objetivo' : 'Fuera del objetivo';
+  const ok = saved !== undefined && !!goal && meets(goal.kind, goal.limit, saved);
+  const result = saved === undefined || !goal ? null : pos ? (ok ? 'Hecho' : 'Hoy no') : ok ? 'Dentro del objetivo' : 'Fuera del objetivo';
   return (
     <View style={s.card}>
       <View style={s.cardHead}>
-        <Text style={s.name}>{habit.name}</Text>
-        <Text style={s.goal}>{describeGoal(goal, habitId)}</Text>
+        <View style={s.title}><HabitIcon id={habitId} size={36} /><Text style={s.name}>{habit.name}</Text></View>
+        <Text style={s.goal}>{pos ? 'Cada día' : describeGoal(goal, habitId)}</Text>
       </View>
       {unit === 'sino' ? (
         <>
@@ -62,7 +65,7 @@ function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
           <View style={s.yn}>
             {([0, 1] as const).map((v) => (
               <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: saved === v }} onPress={() => save(v)} style={[s.choice, saved === v && { borderColor: v === 0 ? color.accent : color.text2 }]}>
-                <Text style={[s.choiceText, saved === v && v === 0 && { color: color.accent }]}>{v === 0 ? 'No' : 'Sí'}</Text>
+                <Text style={[s.choiceText, saved === v && v === 0 && { color: color.accent }]}>{(v === 0) === pos ? 'Sí' : 'No'}</Text>
               </Tap>
             ))}
           </View>
@@ -86,7 +89,7 @@ function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
           )}
         </>
       )}
-      {result && <Text style={[s.result, result.startsWith('Dentro') && { color: color.accent }]}>{result}{saved !== undefined && unit !== 'sino' ? ` · ${saved} ${unit === 'minutos' ? 'min' : saved === 1 ? 'vez' : 'veces'}` : ''}</Text>}
+      {result && <Text style={[s.result, (result.startsWith('Dentro') || result === 'Hecho') && { color: color.accent }]}>{result}{saved !== undefined && unit !== 'sino' ? ` · ${saved} ${unit === 'minutos' ? 'min' : saved === 1 ? 'vez' : 'veces'}` : ''}</Text>}
     </View>
   );
 }
@@ -96,7 +99,8 @@ const s = StyleSheet.create({
   arrow: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.5, color: color.text },
   card: { paddingVertical: space(5), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(3) },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space(3) },
+  title: { flexDirection: 'row', alignItems: 'center', gap: space(3), flexShrink: 1 },
   name: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.5, color: color.text, flexShrink: 1 },
   goal: { fontFamily: font.body, fontSize: 12, color: color.text2 },
   q: { fontFamily: font.body, fontSize: 15, color: color.text2, marginTop: space(2) },

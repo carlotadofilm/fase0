@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { useStore } from '../../state/store.tsx';
 import { color, font, size, space } from '../../ui/theme.ts';
 import { useTabBarBottom } from '../../ui/useTabInset.ts';
+import { SwipeTabs } from '../../ui/SwipeTabs.tsx';
 
 // Barra flotante compacta: superficie oscura, borde fino; la pestaña activa en verde con una superficie apenas más clara.
 function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
@@ -34,12 +35,12 @@ export default function TabsLayout() {
   const { state } = useStore();
   if (!state.onboarded) return <Redirect href="/onboarding" />;
   return (
-    <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.bg } }}>
+    <SwipeTabs><Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.bg } }}>
       <Tabs.Screen name="index" options={{ title: 'Hoy' }} />
       <Tabs.Screen name="fases" options={{ title: 'Fases' }} />
       <Tabs.Screen name="progreso" options={{ title: 'Progreso' }} />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
-    </Tabs>
+    </Tabs></SwipeTabs>
   );
 }
 

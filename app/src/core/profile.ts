@@ -18,6 +18,10 @@ export type Profile = {
   intensity: 'suave' | 'activa';
   social: boolean; // le apetecen misiones con otras personas
   motives: Motive[];
+  /** Cuándo y por qué le pasa cada hábito (cada uno tiene los suyos). Moments/triggers son la unión. */
+  perHabit?: Record<string, { moments: Moment[]; triggers: Trigger[] }>;
+  /** Reducción elegida por hábito: porcentaje y punto de partida (veces o minutos al día). */
+  reduce?: Record<string, { pct: number; base: number }>;
 };
 
 export const EMPTY_PROFILE: Profile = {

@@ -22,8 +22,17 @@ export function meets(kind: GoalKind, limit: number, amount: number): boolean {
 }
 
 /** Objetivo por defecto para un hábito nuevo según el tipo de objetivo que eligió la persona. */
-export function defaultGoal(habitId: string, want: 'reducir' | 'dejar' | undefined, from: string): HabitGoal {
+export function reducedLimit(base: number, pct: number): number {
+  return Math.max(0, Math.round(base * (1 - Math.min(100, Math.max(0, pct)) / 100)));
+}
+
+export function defaultGoal(habitId: string, want: 'reducir' | 'dejar' | undefined, from: string, reduce?: { pct: number; base: number }): HabitGoal {
   const unit = unitOf(habitId);
+  if (want === 'reducir' && reduce && habitId !== 'procrastination' && (unit === 'veces' || unit === 'minutos')) {
+    const limit = reducedLimit(reduce.base, reduce.pct);
+    if (limit === 0) return { kind: 'abstain', limit: 0, from };
+    return { kind: unit === 'veces' ? 'maxCount' : 'maxMinutes', limit, from };
+  }
   if (habitId === 'procrastination') return { kind: 'minMinutes', limit: 45, from };
   if (unit === 'minutos') return want === 'dejar' ? { kind: 'abstain', limit: 0, from } : { kind: 'maxMinutes', limit: 30, from };
   if (unit === 'veces') return want === 'reducir' ? { kind: 'maxCount', limit: 1, from } : { kind: 'abstain', limit: 0, from };

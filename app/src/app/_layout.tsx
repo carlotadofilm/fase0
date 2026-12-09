@@ -22,6 +22,8 @@ export default function RootLayout() {
         <Stack.Screen name="mision" options={{ presentation: 'modal' }} />
         <Stack.Screen name="nucleo" options={{ presentation: 'modal' }} />
         <Stack.Screen name="registro" />
+        <Stack.Screen name="evolucion" />
+        <Stack.Screen name="club" />
         <Stack.Screen name="diario" />
         <Stack.Screen name="entrada" />
         <Stack.Screen name="dia" />
