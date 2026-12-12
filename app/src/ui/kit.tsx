@@ -123,3 +123,13 @@ const s = StyleSheet.create({
   btnGhost: { borderWidth: 1, borderColor: color.line },
   btnText: { fontFamily: font.display, fontSize: 17, letterSpacing: -0.2 },
 });
+
+/** Cerrar: una X en el color de la marca. */
+export function CloseButton({ onPress, label = 'Cerrar' }: { onPress: () => void; label?: string }) {
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} haptic={false} hitSlop={8}
+      style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="close" size={18} tint={color.accent} width={2} />
+    </Tap>
+  );
+}

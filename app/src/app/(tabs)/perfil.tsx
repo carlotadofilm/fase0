@@ -33,7 +33,7 @@ export default function Perfil() {
             <Text style={s.sub}>Nivel {levelForXp(xp)} · {NUCLEO_STATES[stage].name}</Text>
             {sinceText ? <Text style={s.sub}>En fase0 desde {sinceText}</Text> : null}
           </View>
-          <Tap accessibilityRole="button" onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} style={s.edit}><Text style={s.editText}>Editar</Text></Tap>
+          <Tap accessibilityRole="button" onPress={() => router.push('/onboarding')} style={s.edit}><Text style={s.editText}>Editar</Text></Tap>
         </View>
 
         {p.motives.length > 0 && (
@@ -46,9 +46,14 @@ export default function Perfil() {
 
         <Group title="Personalización">
           <Row icon="list" title="Mis hábitos" value={String(state.activeHabits.length)} onPress={() => router.push('/habitos')} />
-          <Row icon="target" title="Preferencias" value={`${p.availability} min`} onPress={() => { dispatch({ type: 'editProfile' }); router.replace('/onboarding'); }} />
+          <Row icon="target" title="Preferencias" value={`${p.availability} min`} onPress={() => router.push('/onboarding')} />
+          <Row icon="progreso" title="Evolución de misiones" onPress={() => router.push('/evolucion')} />
           <Row icon="bell" title="Avisos" value={state.reminders.enabled ? 'Activados' : 'Desactivados'} onPress={() => router.push('/avisos')} />
           <Row icon="badge" title="Insignias" value={`${reached}`} onPress={() => router.push('/insignias')} last />
+        </Group>
+
+        <Group title="Comunidad">
+          <Row icon="conexión" title="Club" value="En preparación" onPress={() => router.push('/club')} last />
         </Group>
 
         <Group title="Suscripción">
@@ -59,6 +64,7 @@ export default function Perfil() {
           <Row icon="shield" title="Privacidad y seguridad" onPress={() => router.push('/privacidad')} />
           <Row icon="trash" title="Gestión de datos" onPress={() => router.push('/datos')} />
           <Row icon="help" title="Ayuda y contacto" onPress={() => router.push({ pathname: '/info', params: { tipo: 'ayuda' } })} />
+          <Row icon="spark" title="Probar el onboarding" value="No guarda nada" onPress={() => router.push('/onboarding?demo=1')} />
           <Row icon="info" title="Acerca de fase0" onPress={() => router.push({ pathname: '/info', params: { tipo: 'acerca' } })} last />
         </Group>
       </ScrollView>

@@ -70,7 +70,11 @@ export default function Fases() {
           <Icon name="chev" size={16} tint={color.line} />
         </Tap>
 
-        <Text style={s.legend}>Las fases cuentan días cumplidos. El nivel, la experiencia de las misiones. El NÚCLEO es la imagen de ese progreso.</Text>
+        <Tap accessibilityRole="button" onPress={() => router.push('/club')} style={s.link}>
+          <View style={s.linkIcon}><Icon name="conexión" size={20} tint={color.accent} /></View>
+          <View style={{ flex: 1 }}><Text style={s.linkTitle}>Club</Text><Text style={s.linkSub}>En preparación</Text></View>
+          <Icon name="chev" size={16} tint={color.line} />
+        </Tap>
       </ScrollView>
     </SafeAreaView>
   );

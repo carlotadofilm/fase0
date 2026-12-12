@@ -7,8 +7,8 @@ import { localDateKey } from '../../core/dates.ts';
 import { previousMilestone, stageIndex, STAGES } from '../../core/milestones.ts';
 import { NUCLEO_STATES, levelForXp, levelProgress, nucleoStateIndex, totalXp, xpForLevel } from '../../core/progress.ts';
 import { planReminders } from '../../core/reminders.ts';
+import { weekOneFor, weekReviewDue } from '../../core/firstWeek.ts';
 import { combinedStreak, fulfilledDays } from '../../core/streaks.ts';
-import { phraseFor } from '../../content/phrases.ts';
 import { syncReminders } from '../../services/notifications.ts';
 import { useStore } from '../../state/store.tsx';
 import { useTodayMissions } from '../../state/useTodayMissions.ts';
@@ -17,14 +17,12 @@ import { Icon } from '../../ui/Icon.tsx';
 import { Milestone } from '../../ui/Milestone.tsx';
 import { ProgressBar, Tap, TapCheck, XpBurst, enter } from '../../ui/motion.tsx';
 import { Toast } from '../../ui/Toast.tsx';
-import { Typewriter } from '../../ui/Typewriter.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
 import { color, font, size, space } from '../../ui/theme.ts';
 import { useTabBarBottom, useTabInset } from '../../ui/useTabInset.ts';
 
 export default function Hoy() {
-  const tabInset = useTabInset() + size.touch + 16; // deja sitio al botón fijo de impulso
-  const tabBottom = useTabBarBottom();
+  const tabInset = useTabInset();
   const { state, dispatch } = useStore();
   const today = localDateKey(new Date());
   const xp = totalXp(state.xp);
@@ -32,10 +30,12 @@ export default function Hoy() {
   const level = levelForXp(xp);
   const done = state.done[today] ?? [];
   const swapped = state.swapped[today] ?? [];
-  const missions = useTodayMissions(today, state.activeHabits, state.profile, swapped);
+  const missions = useTodayMissions(today, state.activeHabits, state.profile, swapped, state);
+  const week = weekOneFor(state.level, state.firstMission, state.done, today, state.keepPace);
+  const reviewDue = weekReviewDue(state.level, state.done, today, state.weekReviewed);
   const [burst, setBurst] = useState<string | null>(null);
   const [pulse, setPulse] = useState(0);
-  const [undo, setUndo] = useState<string | null>(null);
+  const [heroH, setHeroH] = useState(132);
   const plans = state.plans[today] ?? {};
   const pendingLogs = state.activeHabits.filter((h) => !state.logs[h]?.[today]).length;
   const days = fulfilledDays(state.logs, state.activeHabits);
@@ -44,18 +44,14 @@ export default function Hoy() {
   const prev = previousMilestone(days);
     const earned = prev > state.milestoneSeen && prev > 0 ? prev : null;
   const [open, setOpen] = useState(false);
-  const phrase = phraseFor(today);
-  const morning = state.phraseSeen !== today;
   const pending = [...state.urges].reverse().find((u) => u.alt && u.helped === undefined);
   const logged = pendingLogs === 0;
 
   const complete = (id: string, amount: number) => {
     dispatch({ type: 'completeMission', id, xp: amount, day: today });
     setBurst(id);
-    setUndo(id);
     setPulse((n) => n + 1);
     setTimeout(() => setBurst((b) => (b === id ? null : b)), 1400);
-    setTimeout(() => setUndo((u) => (u === id ? null : u)), 5000);
   };
 
   const nowHM = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
@@ -72,7 +68,7 @@ export default function Hoy() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: size.margin, paddingTop: space(2), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: size.margin, paddingTop: space(1), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
         <Animated.View entering={enter(0)} style={s.head}>
           <Text style={s.logo}>f<Text style={{ color: color.accent }}>0</Text></Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1) }}>
@@ -81,29 +77,39 @@ export default function Hoy() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={enter(1)} style={{ marginTop: space(4) }}>
+        <Animated.View entering={enter(1)} style={{ marginTop: space(2) }}>
           <Text style={s.greet}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
-          <Text style={s.phrase} numberOfLines={2}>{phrase}</Text>
         </Animated.View>
 
-        <Animated.View entering={enter(2)}>
+        {/* El NÚCLEO ocupa el hueco que sobra: así todo cabe sin deslizar en cualquier iPhone. */}
+        <Animated.View entering={enter(2)} style={{ flex: 1, minHeight: 84 }} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
           <Tap haptic={false} accessibilityRole="button" accessibilityLabel={`NÚCLEO, ${NUCLEO_STATES[stage].name}. Abrir`} onPress={() => router.push('/nucleo')} style={s.hero}>
-            <Nucleo stage={stage} pulse={pulse} size={160} />
+            <Nucleo stage={stage} pulse={pulse} size={Math.max(76, Math.min(170, heroH - 8))} />
           </Tap>
         </Animated.View>
 
         <View style={s.lv}>
           <Text style={s.lvMain}>Fase {stageIndex(days) + 1} · {STAGES[stageIndex(days)].name}</Text>
-          <Text style={s.lvSub}>Nivel {level}</Text>
+          <Text style={s.lvSub}>Nivel {level} · {xp - lvFrom}/{lvTo - lvFrom} XP</Text>
         </View>
         <View style={{ marginTop: space(2) }}><ProgressBar value={levelProgress(xp)} width="100%" /></View>
-        <Text style={s.xpText}>{xp - lvFrom} / {lvTo - lvFrom} XP</Text>
 
         <View style={s.metrics}>
           <Metric value={streak} label="de racha" accent />
           <Metric value={days} label={days === 1 ? 'día cumplido' : 'días cumplidos'} />
           <Metric value={`${done.length}/${missions.length}`} label="misiones" />
         </View>
+
+        {reviewDue ? (
+          <View style={s.pending}>
+            <Text style={s.weekCard}>Primera semana completada.</Text>
+            <Text style={s.pendingText}>¿Cómo seguimos?</Text>
+            <View style={{ flexDirection: 'row', gap: space(2), marginTop: space(3) }}>
+              <Tap accessibilityRole="button" onPress={() => dispatch({ type: 'reviewWeek', keepPace: false })} style={s.pendingBtn}><Text style={s.choiceText}>Un poco más</Text></Tap>
+              <Tap accessibilityRole="button" onPress={() => dispatch({ type: 'reviewWeek', keepPace: true })} style={s.pendingBtn}><Text style={s.choiceText}>Mismo ritmo</Text></Tap>
+            </View>
+          </View>
+        ) : week && !state.weekReviewed ? <Text style={s.weekTag}>Primera semana · día {week.rampDay} de 7</Text> : null}
 
         <View style={s.ms}>
           {missions.map((m, i) => {
@@ -120,21 +126,12 @@ export default function Hoy() {
                 </Tap>
                 <View>
                   {burst === m.id && <XpBurst amount={m.xp} />}
-                  <TapCheck done={isDone} label={`Marcar como hecha: ${m.title}`} onConfirm={() => complete(m.id, m.xp)} />
+                  <TapCheck done={isDone} label={isDone ? m.title : `Marcar como hecha: ${m.title}`} onConfirm={() => complete(m.id, m.xp)} onUndo={() => dispatch({ type: 'undoMission', id: m.id, day: today })} />
                 </View>
               </Animated.View>
             );
           })}
         </View>
-        {undo && (
-          <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} style={s.undo}>
-            <Text style={s.undoText}>Misión hecha.</Text>
-            <Tap haptic={false} accessibilityRole="button" onPress={() => { dispatch({ type: 'undoMission', id: undo, day: today }); setUndo(null); }} hitSlop={10}>
-              <Text style={s.undoBtn}>Deshacer</Text>
-            </Tap>
-          </Animated.View>
-        )}
-
         <Tap accessibilityRole="button" onPress={() => router.push('/registro')} style={s.logRow}>
           <Text style={s.logText}>Registro de hoy</Text>
           <Text style={s.logState}>{pendingLogs === 0 ? 'Completo' : pendingLogs === 1 ? '1 pendiente' : `${pendingLogs} pendientes`}</Text>
@@ -154,37 +151,27 @@ export default function Hoy() {
           </View>
         )}
 
-      </ScrollView>
-
-      <Tap accessibilityRole="button" accessibilityLabel="Tengo un impulso" onPress={() => router.push('/impulso')} style={[s.urgeDock, { bottom: tabBottom + size.tabBar + 12 }]}>
+        <Tap accessibilityRole="button" accessibilityLabel="Tengo un impulso" onPress={() => router.push('/impulso')} style={s.urgeDock}>
         <View style={s.urgeDot} />
         <Text style={s.urgeText}>Tengo un impulso</Text>
-      </Tap>
+        </Tap>
+      </ScrollView>
 
-      {earned && !morning && !open && (
+
+      {earned && !open && (
         <Toast days={earned} title="Insignia desbloqueada" body={`${earned} ${earned === 1 ? 'día' : 'días'} cumpliendo`}
           onPress={() => setOpen(true)} onDone={() => dispatch({ type: 'seeMilestone', n: earned })} />
       )}
       {earned && open && <Milestone day={earned} onClose={() => { setOpen(false); dispatch({ type: 'seeMilestone', n: earned }); if (earned >= 7 && state.plan === 'free' && !state.paywallSeen.milestone) { dispatch({ type: 'seePaywall', kind: 'milestone' }); router.push('/paywall?reason=milestone'); } }} />}
-      {morning && (
-        <Animated.View entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={s.morning}>
-          <Text style={s.morningLabel}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
-          <Typewriter text={phrase} style={s.morningText} delay={400} speed={40} />
-          <View style={{ alignSelf: 'stretch', marginTop: space(12) }}>
-            <Button label="Empezar el día" onPress={() => dispatch({ type: 'seePhrase', day: today })} />
-            <Button variant="ghost" label="Tengo un impulso" onPress={() => router.push('/impulso')} style={{ marginTop: space(2) }} />
-          </View>
-        </Animated.View>
-      )}
     </SafeAreaView>
   );
 }
 
 function Metric({ value, label, accent }: { value: string | number; label: string; accent?: boolean }) {
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, alignItems: 'center' }}>
       <Text style={[s.mVal, accent && { color: color.accent }]}>{value}</Text>
-      <Text style={s.mLabel}>{label}</Text>
+      <Text style={[s.mLabel, { textAlign: 'center' }]}>{label}</Text>
     </View>
   );
 }
@@ -194,13 +181,15 @@ const s = StyleSheet.create({
   logo: { fontFamily: font.display, fontSize: 24, letterSpacing: -1.2, color: color.text },
   date: { fontFamily: font.body, fontSize: 13, color: color.text2 },
   greet: { fontFamily: font.display, fontSize: 24, letterSpacing: -0.7, color: color.text },
-  phrase: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.text2, marginTop: space(1) },
-  hero: { alignItems: 'center', marginVertical: space(2) },
+  weekTag: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginBottom: space(2) },
+  weekCard: { fontFamily: font.display, fontSize: 18, letterSpacing: -0.4, color: color.text, marginBottom: space(1) },
+  choiceText: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   lv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: space(2) },
   lvMain: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
   lvSub: { fontFamily: font.displayMedium, fontSize: 14, color: color.text2 },
   xpText: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(1) },
-  metrics: { flexDirection: 'row', marginTop: space(5), marginBottom: space(4) },
+  metrics: { flexDirection: 'row', marginTop: space(3), marginBottom: space(2) },
   mVal: { fontFamily: font.display, fontSize: 26, letterSpacing: -0.8, color: color.text },
   mLabel: { fontFamily: font.body, fontSize: 12, color: color.text2 },
   ms: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
@@ -219,7 +208,7 @@ const s = StyleSheet.create({
   pendingText: { fontFamily: font.body, fontSize: 14, color: color.text2 },
   pendingBtn: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   moon: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
-  urgeDock: { position: 'absolute', left: size.margin, height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  urgeDock: { alignSelf: 'flex-start', marginTop: space(4), height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
   urgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.accent },
   urgeText: { fontFamily: font.bodyMedium, fontSize: 14, color: color.accent },
   morning: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.bg, padding: space(8), justifyContent: 'center', alignItems: 'center', zIndex: 40 },

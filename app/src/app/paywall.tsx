@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FREE_FEATURES, PRICES, PRO_FEATURES, REASON_TEXT, fmt, yearlyPerMonth, type PaywallReason } from '../content/pricing.ts';
 import { useStore } from '../state/store.tsx';
-import { Body, Button, Label, Title } from '../ui/kit.tsx';
+import { Body, Button, CloseButton, Label, Title } from '../ui/kit.tsx';
 import { Tap, enter } from '../ui/motion.tsx';
 import { color, font, space } from '../ui/theme.ts';
 
@@ -22,9 +22,7 @@ export default function Paywall() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
       <ScrollView contentContainerStyle={{ padding: space(6), paddingBottom: space(16) }}>
-        <Tap onPress={close} style={{ alignSelf: 'flex-end', padding: space(2) }} accessibilityRole="button" accessibilityLabel="Cerrar">
-          <Text style={{ color: color.text2, fontFamily: font.body }}>Cerrar</Text>
-        </Tap>
+        <View style={{ alignSelf: 'flex-end' }}><CloseButton onPress={close} /></View>
         <Animated.View entering={enter(0)}><Label>fase0 PRO</Label></Animated.View>
         <Animated.View entering={enter(1)}><Title size="l" style={{ marginTop: space(3) }}>Lo esencial{'\n'}es gratis.</Title></Animated.View>
         <Body dim style={{ marginTop: space(3) }}>{REASON_TEXT[r]}</Body>

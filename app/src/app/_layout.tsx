@@ -2,7 +2,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
 import { Inter_400Regular, Inter_500Medium } from '@expo-google-fonts/inter';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { StoreProvider, useStore } from '../state/store.tsx';
 import { font, space } from '../ui/theme.ts';
 import { color } from '../ui/theme.ts';
@@ -22,6 +24,8 @@ export default function RootLayout() {
         <Stack.Screen name="mision" options={{ presentation: 'modal' }} />
         <Stack.Screen name="nucleo" options={{ presentation: 'modal' }} />
         <Stack.Screen name="registro" />
+        <Stack.Screen name="evolucion" />
+        <Stack.Screen name="club" />
         <Stack.Screen name="diario" />
         <Stack.Screen name="entrada" />
         <Stack.Screen name="dia" />
@@ -36,7 +40,9 @@ export default function RootLayout() {
 /** Espera a cargar lo guardado antes de mostrar la app. */
 function Gate({ children }: { children: React.ReactNode }) {
   const { hydrated } = useStore();
-  if (!hydrated) return <Splash />;
+  const [minShown, setMinShown] = useState(false); // el logo se ve un instante aunque cargue rápido
+  useEffect(() => { const t = setTimeout(() => setMinShown(true), 900); return () => clearTimeout(t); }, []);
+  if (!hydrated || !minShown) return <Splash />;
   return <>{children}</>;
 }
 
@@ -47,6 +53,13 @@ function Logo({ size = 72 }: { size?: number }) {
   );
 }
 
+/** Pantalla de carga: solo el logo, que respira suavemente. */
 function Splash() {
-  return <View style={{ flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center' }}><Logo size={88} /></View>;
+  const reduce = useReducedMotion();
+  const o = useSharedValue(1);
+  useEffect(() => {
+    if (!reduce) o.value = withRepeat(withSequence(withTiming(0.45, { duration: 900, easing: Easing.inOut(Easing.sin) }), withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) })), -1, false);
+  }, [reduce]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <View style={{ flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center' }}><Animated.View style={st}><Logo size={88} /></Animated.View></View>;
 }

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { NUCLEO_STATES, nucleoStateIndex, totalXp } from '../core/progress.ts';
+import { NUCLEO_STATES, levelForXp, nucleoStateIndex, totalXp } from '../core/progress.ts';
 import { NUCLEO_TEXT } from '../content/nucleo.ts';
 import { useStore } from '../state/store.tsx';
 import { Header } from '../ui/kit.tsx';
@@ -17,7 +17,8 @@ export default function NucleoScreen() {
   const [sel, setSel] = useState(cur);
   const st = NUCLEO_STATES[sel];
   const locked = sel > cur;
-  const toNext = NUCLEO_STATES[cur + 1] ? NUCLEO_STATES[cur + 1].minXp - xp : 0;
+  const lvl = levelForXp(xp);
+  const toNext = NUCLEO_STATES[cur + 1] ? NUCLEO_STATES[cur + 1].minLevel - lvl : 0;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
       <Header title="NÚCLEO" />
@@ -27,7 +28,7 @@ export default function NucleoScreen() {
         <Text style={s.name}>{st.name}</Text>
         <Text style={s.text}>{NUCLEO_TEXT[sel]}</Text>
         <Text style={s.meta}>
-          {sel < cur ? 'Conseguido.' : sel === cur ? (toNext > 0 ? `Te faltan ${toNext.toLocaleString('es-ES')} XP para el siguiente.` : 'Es el último estado.') : `Se alcanza con ${st.minXp.toLocaleString('es-ES')} XP.`}
+          {sel < cur ? 'Conseguido.' : sel === cur ? (toNext > 0 ? `Nivel ${lvl}. Cambia al nivel ${NUCLEO_STATES[cur + 1].minLevel}.` : 'Es el último estado.') : `Se alcanza en el nivel ${st.minLevel}.`}
         </Text>
 
         <View style={s.strip}>

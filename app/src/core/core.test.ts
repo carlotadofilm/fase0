@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { levelForXp, xpForLevel, nucleoStateIndex, totalXp, levelProgress } from './progress.ts';
+import { levelForXp, xpForLevel, nucleoStateIndex, nucleoStateForLevel, totalXp, levelProgress } from './progress.ts';
 import { addDays, localDateKey } from './dates.ts';
 import { currentStreak, accumulatedDays, unknownDays } from './streaks.ts';
 import { pickDailyMissions, type Mission } from './missions.ts';
@@ -13,12 +13,14 @@ test('niveles: curva 250·n·(n−1)', () => {
   assert.ok(levelProgress(250) > 0.49 && levelProgress(250) < 0.51);
 });
 
-test('NÚCLEO: 8 estados por umbral', () => {
+test('NÚCLEO: evoluciona con el nivel (8 estados, el primero cambia en el nivel 2)', () => {
   assert.equal(nucleoStateIndex(0), 0);
-  assert.equal(nucleoStateIndex(999), 0);
-  assert.equal(nucleoStateIndex(1000), 1);
-  assert.equal(nucleoStateIndex(42000), 7);
+  assert.equal(nucleoStateIndex(xpForLevel(2) - 1), 0);
+  assert.equal(nucleoStateIndex(xpForLevel(2)), 1);
+  assert.equal(nucleoStateIndex(xpForLevel(15)), 7);
   assert.equal(nucleoStateIndex(1e9), 7);
+  let prev = 0;
+  for (let l = 1; l <= 40; l++) { const st = nucleoStateForLevel(l); assert.ok(st >= prev); prev = st; }
 });
 
 test('XP idempotente y nunca negativo', () => {
@@ -239,4 +241,110 @@ test('estadísticas por hábito: solo días con registro y proporciones exactas'
   assert.equal(barRatio(0, 45), 0);
   assert.equal(barRatio(45, 45), 1);
   assert.equal(barRatio(0, 0), 0);
+});
+
+// ── Primera semana ──
+import { capFor, countFor, doneDaysBefore, firstMissionOptions, levelOfMission, weekOneFor, weekReviewDue, WEEK_DAYS } from './firstWeek.ts';
+import { missionsFor } from '../state/useTodayMissions.ts';
+
+test('primera semana: 3 opciones del día 0, una por nivel y en su rango, deterministas', () => {
+  const a = firstMissionOptions(MISSIONS, EMPTY_PROFILE, 'x');
+  assert.deepEqual(a.map((o) => o.level), ['suave', 'medio', 'reto']);
+  for (const o of a) assert.equal(levelOfMission(o.mission), o.level);
+  assert.equal(new Set(a.map((o) => o.mission.id)).size, 3);
+  assert.deepEqual(a.map((o) => o.mission.id), firstMissionOptions(MISSIONS, EMPTY_PROFILE, 'x').map((o) => o.mission.id));
+});
+
+test('primera semana: el límite de minutos nunca baja y siempre es menor o igual al de un nivel superior', () => {
+  for (const lv of ['suave', 'medio', 'reto'] as const) {
+    for (let d = 2; d <= WEEK_DAYS; d++) assert.ok(capFor(lv, d) >= capFor(lv, d - 1));
+  }
+  for (let d = 1; d <= WEEK_DAYS; d++) assert.ok(capFor('suave', d) <= capFor('medio', d) && capFor('medio', d) <= capFor('reto', d));
+  assert.equal(countFor(1), 1);
+  assert.ok(countFor(7) <= 3);
+});
+
+test('primera semana: avanza solo con días con misión hecha; saltarse un día no endurece nada', () => {
+  const done = { '2026-12-01': ['water'], '2026-12-02': [], '2026-12-05': ['stretch'] };
+  assert.equal(doneDaysBefore(done, '2026-12-08'), 2);
+  assert.equal(weekOneFor('suave', 'water', done, '2026-12-08', false)?.rampDay, 3);
+  assert.equal(weekOneFor(null, null, done, '2026-12-08', false), null); // usuarios anteriores: sin cambios
+  // hoy no cuenta, así que el resultado es estable durante el día
+  assert.equal(doneDaysBefore({ ...done, '2026-12-08': ['x'] }, '2026-12-08'), 2);
+});
+
+test('primera semana: día 1 = solo la misión elegida; días 2-7 respetan el límite; determinista', () => {
+  const week = { level: 'suave' as const, rampDay: 1, firstId: 'water' };
+  assert.deepEqual(missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, [], week).map((m) => m.id), ['water']);
+  for (let d = 2; d <= WEEK_DAYS; d++) {
+    const w = { ...week, rampDay: d };
+    const ms = missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, [], w);
+    assert.ok(ms.length > 0 && ms.length <= countFor(d));
+    for (const m of ms) assert.ok(m.minutes <= capFor('suave', d), `${m.id} excede el límite del día ${d}`);
+    assert.deepEqual(ms.map((m) => m.id), missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, [], w).map((m) => m.id));
+    if (d > 1) assert.ok(!ms.some((m) => m.id === 'water'));
+  }
+  // si se sustituye la misión elegida, no se queda vacío
+  assert.ok(missionsFor('2026-12-08', ['social'], EMPTY_PROFILE, ['water'], week).length === 1);
+});
+
+test('primera semana: tras 7 días hechos se pregunta una vez; "mismo ritmo" mantiene el límite, "más" sigue creciendo', () => {
+  const done: Record<string, string[]> = {};
+  for (let i = 1; i <= 7; i++) done[`2026-12-0${i}`] = ['a'];
+  assert.equal(weekReviewDue('medio', done, '2026-12-08', false), true);
+  assert.equal(weekReviewDue('medio', done, '2026-12-08', true), false);
+  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', false)?.cap, growthCap('medio', 7)); // «un poco más»: crece
+  assert.equal(weekOneFor('medio', 'a', done, '2026-12-08', true)?.cap, 15); // «mismo ritmo»: se queda
+});
+
+// ── Crecimiento tras la primera semana, reducción por % e ideas del impulso ──
+import { growthCap, steadyCap, MAX_CAP } from './firstWeek.ts';
+import { defaultGoal, reducedLimit } from './goals.ts';
+import { ideasFor } from '../content/ideas.ts';
+
+test('crecimiento: exponencial (35 %/semana), nunca baja y tiene tope', () => {
+  for (const lv of ['suave', 'medio', 'reto'] as const) {
+    assert.equal(growthCap(lv, 7), steadyCap(lv)); // empieza donde acaba la primera semana
+    let prev = 0;
+    for (let d = 7; d <= 400; d += 7) { const c = growthCap(lv, d); assert.ok(c >= prev && c <= MAX_CAP); prev = c; }
+    assert.equal(growthCap(lv, 4000), MAX_CAP);
+  }
+  assert.equal(growthCap('suave', 14), Math.round(10 * 1.35));
+});
+
+test('reducción por porcentaje: límite = punto de partida × (1 − %), 100 % = dejarlo', () => {
+  assert.equal(reducedLimit(10, 50), 5);
+  assert.equal(reducedLimit(3, 100), 0);
+  assert.deepEqual(defaultGoal('porn', 'reducir', '2026-12-08', { pct: 50, base: 4 }), { kind: 'maxCount', limit: 2, from: '2026-12-08' });
+  assert.deepEqual(defaultGoal('social', 'reducir', '2026-12-08', { pct: 50, base: 120 }), { kind: 'maxMinutes', limit: 60, from: '2026-12-08' });
+  assert.equal(defaultGoal('social', 'reducir', '2026-12-08', { pct: 100, base: 120 }).kind, 'abstain');
+  assert.equal(defaultGoal('latenight', 'reducir', '2026-12-08', { pct: 50, base: 3 }).kind, 'abstain'); // sí/no: sin %
+});
+
+test('impulso: siempre 5 ideas fijas, sin repetir', () => {
+  for (const need of [undefined, 'descansar', 'entorno', 'nosé']) {
+    const a = ideasFor(need, ['x1', 'x2', 'x3']);
+    assert.equal(a.length, 5);
+    assert.equal(new Set(a).size, 5);
+    assert.deepEqual(a, ideasFor(need, ['x1', 'x2', 'x3']));
+  }
+});
+
+import { missionXp } from './missions.ts';
+test('XP por misión: crece con la duración y el esfuerzo; descansar vale menos; con tope', () => {
+  const calm = missionXp({ minutes: 5, category: 'descanso' });
+  const effort = missionXp({ minutes: 20, category: 'movimiento', intensity: 'activa' });
+  assert.ok(effort >= calm * 3, `${effort} vs ${calm}`);
+  assert.ok(missionXp({ minutes: 10, category: 'descanso' }) < missionXp({ minutes: 10, category: 'creación' }));
+  assert.ok(missionXp({ minutes: 600, category: 'x', effort: 1 }) <= 120);
+  for (const m of MISSIONS) assert.equal(m.xp % 5, 0);
+});
+
+test('la primera semana: el nivel 2 llega hacia el día 7-9 con las misiones fáciles', () => {
+  let xp = 0;
+  for (let d = 1; d <= 7; d++) {
+    const ms = missionsFor('2026-12-0' + d, ['social'], EMPTY_PROFILE, [], { level: 'suave', rampDay: d, firstId: 'water' });
+    xp += ms.reduce((a, m) => a + m.xp, 0);
+  }
+  assert.ok(xp >= 350 && xp <= 700, `XP de la semana 1: ${xp}`);
 });

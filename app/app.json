@@ -38,6 +38,7 @@
       ],
       "expo-font",
       "expo-notifications",
+      ["expo-audio", { "microphonePermission": "fase0 usa el micrófono solo para tus notas de voz del diario. El audio se queda en tu teléfono." }],
       [
         "expo-splash-screen",
         {
