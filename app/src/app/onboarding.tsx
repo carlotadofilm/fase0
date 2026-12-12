@@ -1,7 +1,7 @@
 // Onboarding: crea el perfil para adaptar las misiones. Cada paso necesita respuesta para avanzar;
 // en los pasos más personales existe "Prefiero no decirlo" (cuenta como respuesta y no guarda nada).
 // Las frases son de fase0 (interpretaciones propias), no citas de terceros.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
@@ -14,7 +14,7 @@ import { firstMissionOptions, type Level } from '../core/firstWeek.ts';
 import { FREE_HABITS } from '../content/pricing.ts';
 import { useStore } from '../state/store.tsx';
 import { missionsFor } from '../state/useTodayMissions.ts';
-import { Body, Button, Label } from '../ui/kit.tsx';
+import { Body, Button, CloseButton, Label } from '../ui/kit.tsx';
 import { HabitIcon } from '../ui/HabitIcon.tsx';
 import { Slider } from '../ui/Slider.tsx';
 import { unitOf } from '../core/goals.ts';
@@ -83,7 +83,8 @@ export default function Onboarding() {
   const isPlan = step === STEPS.length;
   const cur = step >= 0 && !isPlan ? STEPS[step] : null;
   const plan = useMemo(() => (isPlan && editing ? missionsFor(localDateKey(new Date()), habits, p) : []), [isPlan, editing, habits, p]);
-  const options = useMemo(() => (isPlan && !editing ? firstMissionOptions(MISSIONS, p, `${p.name ?? ''}|${habits.join(',')}`) : []), [isPlan, editing, habits, p]);
+  const needFirst = !editing || !state.level;
+  const options = useMemo(() => (isPlan && needFirst ? firstMissionOptions(MISSIONS, p, `${p.name ?? ''}|${habits.join(',')}`) : []), [isPlan, needFirst, habits, p]);
   const isPro = state.plan === 'pro';
   const maxHabits = isPro ? MAX_ACTIVE_HABITS : FREE_HABITS;
   const addCustom = () => {
@@ -140,7 +141,7 @@ export default function Onboarding() {
       <View style={s.top}>
         <Tap onPress={back} hitSlop={14} accessibilityRole="button" accessibilityLabel="Atrás"><Text style={s.nav}>←</Text></Tap>
         {cur ? <Text style={s.counter}><Text style={{ color: color.accent }}>{pad(step + 1)}</Text> / {pad(STEPS.length)}</Text> : <View />}
-        {editing || isDemo ? <Tap onPress={leave} hitSlop={14} accessibilityRole="button" accessibilityLabel="Cerrar sin guardar"><Text style={s.close}>Cerrar</Text></Tap> : <View style={{ width: 48 }} />}
+        {editing || isDemo ? <CloseButton onPress={leave} label="Cerrar sin guardar" /> : <View style={{ width: 48 }} />}
       </View>
       {cur && (
         <View style={s.track}>
@@ -222,10 +223,10 @@ export default function Onboarding() {
             <Typewriter text="Todo empieza en cero." style={s.oneLine} speed={45} />
             <View>
               <Body dim style={{ marginTop: space(4) }}>
-                {habits.map((h) => `${habitById(h)?.positive ? 'Hacer' : p.goals[h] === 'dejar' ? 'Dejar' : 'Reducir'} ${nameOf(h).toLowerCase()}`).join('\n')}
+                {habits.map((h) => `${h === 'procrastination' ? 'Concentrarte: ' : habitById(h)?.positive ? 'Hacer' : p.goals[h] === 'dejar' ? 'Dejar' : 'Reducir'} ${nameOf(h).toLowerCase()}`).join('\n')}
               </Body>
             </View>
-            {editing ? (<>
+            {editing && state.level ? (<>
               <Text style={[s.sub, { marginTop: space(10) }]}>Hoy, fuera de la pantalla</Text>
               {plan.map((m, i) => (
                 <Animated.View key={m.id} entering={FadeIn.duration(400).delay(300 + i * 120)} style={s.planRow}>
@@ -250,7 +251,7 @@ export default function Onboarding() {
 
       <View style={s.footer}>
         {isPlan
-          ? <Button label={editing || first ? 'Empezar' : 'Elige tu primera misión'} disabled={!editing && !first} onPress={finish} />
+          ? <Button label={!needFirst || first ? 'Empezar' : 'Elige tu primera misión'} disabled={needFirst && !first} onPress={finish} />
           : <Button label={canNext ? 'Continuar' : hint} disabled={!canNext} onPress={next} />}
       </View>
     </SafeAreaView>
@@ -262,36 +263,48 @@ function GoalPicker({ id, p, set }: { id: string; p: Profile; set: (patch: Parti
   const unit = unitOf(id);
   const sliderable = (unit === 'veces' || unit === 'minutos') && id !== 'procrastination';
   const cur = p.reduce?.[id];
-  const dej = p.goals[id] === 'dejar';
-  const pct = dej ? 100 : cur?.pct ?? 50;
+  const mode = p.goals[id] as Goal | undefined;
+  const pct = cur?.pct && cur.pct < 100 ? cur.pct : 50;
   const base = cur?.base ?? (unit === 'veces' ? 3 : 60);
-  const apply = (nextPct: number, nextBase: number) => set({
-    goals: { ...p.goals, [id]: nextPct >= 100 ? 'dejar' : 'reducir' },
-    reduce: { ...p.reduce, [id]: { pct: nextPct, base: nextBase } },
-  });
+  const pick = (g: Goal) => set({ goals: { ...p.goals, [id]: g }, ...(g === 'reducir' && sliderable ? { reduce: { ...p.reduce, [id]: { pct, base } } } : {}) });
+  const apply = (nextPct: number, nextBase: number) => set({ goals: { ...p.goals, [id]: 'reducir' }, reduce: { ...p.reduce, [id]: { pct: nextPct, base: nextBase } } });
   const stepB = unit === 'veces' ? 1 : 15;
   const maxB = unit === 'veces' ? 20 : 600;
   const target = Math.round(base * (1 - pct / 100));
+  useEffect(() => { if (id === 'procrastination' && !p.goals[id]) set({ goals: { ...p.goals, [id]: 'reducir' }, reduce: { ...p.reduce, [id]: { pct: 0, base: 45 } } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (id === 'procrastination') {
+    const min = cur?.base ?? 45;
+    const setMin = (m: number) => set({ goals: { ...p.goals, [id]: 'reducir' }, reduce: { ...p.reduce, [id]: { pct: 0, base: m } } });
+    return (
+      <View style={s.goalGroup}>
+        <View style={s.habHead}><HabitIcon id={id} size={32} /><Text style={s.goalHabit}>{nameOf(id)}</Text></View>
+        <Text style={s.pct}>Tiempo concentrado al día</Text>
+        <View style={s.baseRow}>
+          <Text style={s.baseLabel}>Al menos</Text>
+          <Tap accessibilityLabel="Menos" onPress={() => setMin(Math.max(10, min - 5))} style={s.step}><Text style={s.stepText}>−</Text></Tap>
+          <Text style={s.baseVal}>{min} min</Text>
+          <Tap accessibilityLabel="Más" onPress={() => setMin(Math.min(240, min + 5))} style={s.step}><Text style={s.stepText}>+</Text></Tap>
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={s.goalGroup}>
       <View style={s.habHead}><HabitIcon id={id} size={32} /><Text style={s.goalHabit}>{nameOf(id)}</Text></View>
-      {sliderable ? (<>
-        <Text style={s.pct}>{pct >= 100 ? 'Dejarlo del todo' : p.goals[id] ? `Reducir un ${pct} %` : 'Desliza para elegir'}</Text>
-        <Slider value={pct} min={10} max={100} step={10} label={`Porcentaje de reducción de ${nameOf(id)}`} unit=" %" onChange={(v) => apply(v, base)} />
-        {p.goals[id] && pct < 100 && (<>
-          <View style={s.baseRow}>
-            <Text style={s.baseLabel}>Ahora, al día</Text>
-            <Tap accessibilityLabel="Menos" onPress={() => apply(pct, Math.max(1, base - stepB))} style={s.step}><Text style={s.stepText}>−</Text></Tap>
-            <Text style={s.baseVal}>{base} {unit === 'veces' ? (base === 1 ? 'vez' : 'veces') : 'min'}</Text>
-            <Tap accessibilityLabel="Más" onPress={() => apply(pct, Math.min(maxB, base + stepB))} style={s.step}><Text style={s.stepText}>+</Text></Tap>
-          </View>
-          <Text style={s.target}>Tu límite: {target} {unit === 'veces' ? (target === 1 ? 'vez' : 'veces') : 'min'} al día</Text>
-        </>)}
-      </>) : (
-        (['reducir', 'dejar'] as Goal[]).map((g) => (
-          <Option key={g} label={g === 'reducir' ? 'Reducir' : 'Dejarlo'} on={p.goals[id] === g} onPress={() => set({ goals: { ...p.goals, [id]: g } })} />
-        ))
-      )}
+      {(['reducir', 'dejar'] as Goal[]).map((g) => (
+        <Option key={g} label={g === 'reducir' ? 'Reducir' : 'Dejarlo'} on={mode === g} onPress={() => pick(g)} />
+      ))}
+      {sliderable && mode === 'reducir' && (<>
+        <Text style={s.pct}>Reducir un {pct} %</Text>
+        <Slider value={pct} min={10} max={90} step={10} label={`Porcentaje de reducción de ${nameOf(id)}`} unit=" %" onChange={(v) => apply(v, base)} />
+        <View style={s.baseRow}>
+          <Text style={s.baseLabel}>Ahora, al día</Text>
+          <Tap accessibilityLabel="Menos" onPress={() => apply(pct, Math.max(1, base - stepB))} style={s.step}><Text style={s.stepText}>−</Text></Tap>
+          <Text style={s.baseVal}>{base} {unit === 'veces' ? (base === 1 ? 'vez' : 'veces') : 'min'}</Text>
+          <Tap accessibilityLabel="Más" onPress={() => apply(pct, Math.min(maxB, base + stepB))} style={s.step}><Text style={s.stepText}>+</Text></Tap>
+        </View>
+        <Text style={s.target}>Tu límite: {target} {unit === 'veces' ? (target === 1 ? 'vez' : 'veces') : 'min'} al día</Text>
+      </>)}
     </View>
   );
 }
@@ -316,7 +329,7 @@ function Manifesto({ onNext, onClose }: { onNext: () => void; onClose?: () => vo
   }
   return (
     <SafeAreaView style={s.safe}>
-      {onClose ? <Tap onPress={onClose} hitSlop={14} accessibilityRole="button" accessibilityLabel="Cerrar sin guardar" style={{ alignSelf: 'flex-end', padding: space(4) }}><Text style={s.close}>Cerrar</Text></Tap> : null}
+      {onClose ? <View style={{ alignSelf: 'flex-end', padding: space(4) }}><CloseButton onPress={onClose} label="Cerrar sin guardar" /></View> : null}
       <View style={{ flex: 1, padding: space(6), justifyContent: 'center' }}>
         <Text style={s.logo}>fase0<Text style={{ color: color.accent }}>.</Text></Text>
         <Typewriter text="¿Vives en automático?" style={s.manifesto} delay={500} speed={55} onDone={() => setStage(1)} />

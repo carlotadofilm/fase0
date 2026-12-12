@@ -1,4 +1,4 @@
-import type { Mission } from '../core/missions.ts';
+import { missionXp, type Mission } from '../core/missions.ts';
 
 // 30 misiones reutilizables. Suceden fuera de la pantalla.
 const m = (id: string, category: string, title: string, detail: string, xp: number, minutes: number, extra: Partial<Mission> = {}): Mission =>
@@ -6,7 +6,7 @@ const m = (id: string, category: string, title: string, detail: string, xp: numb
 const A = { intensity: 'activa' as const };
 const S = { social: true };
 
-export const MISSIONS: Mission[] = [
+const RAW: Mission[] = [
   m('walk-noheadphones', 'movimiento', 'Camina sin auriculares', '20 minutos. Solo tú y la calle.', 80, 20),
   m('stairs', 'movimiento', 'Sube por las escaleras', 'Todas las veces de hoy.', 50, 5, A),
   m('stretch', 'movimiento', 'Estírate despacio', '10 minutos, sin pantalla delante.', 50, 10),
@@ -38,3 +38,10 @@ export const MISSIONS: Mission[] = [
   m('meal-no-screen', 'hábitos', 'Come sin pantallas', 'Una comida entera sin móvil ni tele.', 60, 20),
   m('water', 'hábitos', 'Bebe agua al despertar', 'Antes de mirar nada.', 50, 1),
 ];
+
+// Esfuerzo por encima de lo que dice la duración (poca duración, pero cuesta).
+const EFFORT: Record<string, number> = { 'early-bed': 2, 'phone-away': 2, 'no-phone-morning': 1.2, 'one-task': 1.2, cook: 1.1, exercise: 1.5, boredom: 1.2 };
+export const MISSIONS: Mission[] = RAW.map((x) => {
+  const m = { ...x, effort: EFFORT[x.id] ?? x.effort };
+  return { ...m, xp: missionXp(m) };
+});

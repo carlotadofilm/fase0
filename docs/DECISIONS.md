@@ -36,3 +36,6 @@ Formato: fecha · decisión · motivo · estado.
 - Hábitos: «medibles desde el móvil» frente a «por tu palabra». Se muestra la diferencia sin simular medición que no existe.
 - Hábito propio permitido (para dejar o para hacer).
 - Diario por voz, local; transcripción y Screen Time aplazados hasta tener build nativa y Apple Developer (no autorizado).
+
+## 12/12 · NÚCLEO por nivel y XP por esfuerzo
+Decidido tras el feedback de Carlota: el NÚCLEO cambia con el nivel (no con XP bruto) y cada misión paga XP según duración y esfuerzo. Motivo: que subir de nivel se note y que 5 min de calma no valgan como 20 min exigentes.

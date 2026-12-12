@@ -80,3 +80,12 @@ Aviso web: la geometría del NÚCLEO cambió (`app/src/ui/nucleoShapes.ts`); los
 - **Diario**: la voz va primero; escribir es «Prefiero escribir». Transcripción: NO viable sin build nativa (reconocimiento en el dispositivo = módulo nativo; enviar el audio a un servicio externo rompe la regla de privacidad). Pendiente con Apple Developer.
 - **Club**: fila en Perfil y hueco en Fases → pantalla «En preparación» (sin funciones simuladas).
 - Tests 34/34 en verde, `tsc` limpio, flujo web a 390 px sin errores. Sin probar en iPhone: audio, háptica y el gesto de deslizar con el dedo.
+
+## 12/12 · Feedback 2 de Carlota (PR 3)
+- NÚCLEO evoluciona por **nivel** (niveles 1·2·3·4·6·8·11·15 → 8 estados), no por umbrales de XP. Nivel n requiere 250·n·(n−1) XP.
+- XP por misión según esfuerzo: `15 + 2,5·min` (máx. 120) × esfuerzo (×1,4 activas, ×0,8 descanso, ajustes por misión). Semana 1 ≈ nivel 2.
+- Hoy cabe en una pantalla (NÚCLEO elástico); sin frase de apertura; logo f0 como pantalla de carga; «Cerrar» = X verde.
+- Deshacer: misión 5 s, registro de hábito 7 s (`clearLog`). Swipe entre pestañas calculado desde el punto de inicio del toque.
+- Registro: hábitos medibles desde el móvil piden solo Sí/No (provisional) hasta que exista medición automática (requiere build nativa + entitlement Family Controls + Apple Developer, sin autorizar).
+- Onboarding: Reducir/Dejarlo por hábito, slider 10–90 % si reduces; Procrastinación = «al menos X min concentrado»; primera misión elegible siempre que no haya nivel.
+- Pruebas tipo usuario: `tools/personas.cjs` (Playwright, 6 perfiles).

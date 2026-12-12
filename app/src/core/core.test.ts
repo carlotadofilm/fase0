@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { levelForXp, xpForLevel, nucleoStateIndex, totalXp, levelProgress } from './progress.ts';
+import { levelForXp, xpForLevel, nucleoStateIndex, nucleoStateForLevel, totalXp, levelProgress } from './progress.ts';
 import { addDays, localDateKey } from './dates.ts';
 import { currentStreak, accumulatedDays, unknownDays } from './streaks.ts';
 import { pickDailyMissions, type Mission } from './missions.ts';
@@ -13,12 +13,14 @@ test('niveles: curva 250·n·(n−1)', () => {
   assert.ok(levelProgress(250) > 0.49 && levelProgress(250) < 0.51);
 });
 
-test('NÚCLEO: 8 estados por umbral', () => {
+test('NÚCLEO: evoluciona con el nivel (8 estados, el primero cambia en el nivel 2)', () => {
   assert.equal(nucleoStateIndex(0), 0);
-  assert.equal(nucleoStateIndex(999), 0);
-  assert.equal(nucleoStateIndex(1000), 1);
-  assert.equal(nucleoStateIndex(42000), 7);
+  assert.equal(nucleoStateIndex(xpForLevel(2) - 1), 0);
+  assert.equal(nucleoStateIndex(xpForLevel(2)), 1);
+  assert.equal(nucleoStateIndex(xpForLevel(15)), 7);
   assert.equal(nucleoStateIndex(1e9), 7);
+  let prev = 0;
+  for (let l = 1; l <= 40; l++) { const st = nucleoStateForLevel(l); assert.ok(st >= prev); prev = st; }
 });
 
 test('XP idempotente y nunca negativo', () => {
@@ -326,4 +328,23 @@ test('impulso: siempre 5 ideas fijas, sin repetir', () => {
     assert.equal(new Set(a).size, 5);
     assert.deepEqual(a, ideasFor(need, ['x1', 'x2', 'x3']));
   }
+});
+
+import { missionXp } from './missions.ts';
+test('XP por misión: crece con la duración y el esfuerzo; descansar vale menos; con tope', () => {
+  const calm = missionXp({ minutes: 5, category: 'descanso' });
+  const effort = missionXp({ minutes: 20, category: 'movimiento', intensity: 'activa' });
+  assert.ok(effort >= calm * 3, `${effort} vs ${calm}`);
+  assert.ok(missionXp({ minutes: 10, category: 'descanso' }) < missionXp({ minutes: 10, category: 'creación' }));
+  assert.ok(missionXp({ minutes: 600, category: 'x', effort: 1 }) <= 120);
+  for (const m of MISSIONS) assert.equal(m.xp % 5, 0);
+});
+
+test('la primera semana: el nivel 2 llega hacia el día 7-9 con las misiones fáciles', () => {
+  let xp = 0;
+  for (let d = 1; d <= 7; d++) {
+    const ms = missionsFor('2026-12-0' + d, ['social'], EMPTY_PROFILE, [], { level: 'suave', rampDay: d, firstId: 'water' });
+    xp += ms.reduce((a, m) => a + m.xp, 0);
+  }
+  assert.ok(xp >= 350 && xp <= 700, `XP de la semana 1: ${xp}`);
 });

@@ -68,6 +68,7 @@ type Action =
   | { type: 'logAmount'; habitId: string; day: string; amount: number }
   | { type: 'setGoal'; habitId: string; kind: GoalKind; limit: number; from: string }
   | { type: 'undoMission'; id: string; day: string }
+  | { type: 'clearLog'; habitId: string; day: string }
   | { type: 'reset' };
 
 const initial: State = { adultConfirmedAt: null, onboarded: false, profile: EMPTY_PROFILE, reminders: DEFAULT_REMINDERS, plans: {}, activeHabits: [], habitStart: {}, logs: {}, xp: [], done: {}, swapped: {}, urges: [], counts: {}, journal: {}, milestoneSeen: 0, phraseSeen: '', plan: 'free', paywallSeen: { start: false, milestone: false }, schema: SCHEMA, goals: {}, amounts: {}, customHabits: [], level: null, firstMission: null, weekReviewed: false, keepPace: false };
@@ -112,6 +113,10 @@ function reducer(s: State, a: Action): State {
     }
     case 'setGoal':
       return { ...s, goals: { ...s.goals, [a.habitId]: withGoal(s.goals[a.habitId], { kind: a.kind, limit: a.limit, from: a.from }) } };
+    case 'clearLog': {
+      const rm = <T,>(o: Record<string, Record<string, T>>) => { const c = { ...o, [a.habitId]: { ...o[a.habitId] } }; delete c[a.habitId][a.day]; return c; };
+      return { ...s, logs: rm(s.logs), counts: rm(s.counts), amounts: rm(s.amounts) };
+    }
     case 'undoMission': {
       const id = `mission:${a.id}:${a.day}`;
       return { ...s, xp: s.xp.filter((e) => e.id !== id), done: { ...s.done, [a.day]: (s.done[a.day] ?? []).filter((m) => m !== a.id) } };

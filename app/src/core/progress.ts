@@ -1,20 +1,17 @@
 // Motor de progreso: XP, niveles y estados del NÚCLEO. Puro y determinista.
 
-export const NUCLEO_STATES = [
-  { name: 'Origen', minXp: 0 },
-  { name: 'Activación', minXp: 1000 },
-  { name: 'Expansión', minXp: 3000 },
-  { name: 'Estructura', minXp: 7000 },
-  { name: 'Equilibrio', minXp: 12000 },
-  { name: 'Evolución', minXp: 20000 },
-  { name: 'Plenitud', minXp: 30000 },
-  { name: 'Autonomía', minXp: 42000 },
-] as const;
-
 /** XP acumulado necesario para alcanzar el nivel n (n >= 1). */
 export function xpForLevel(n: number): number {
   return 250 * n * (n - 1);
 }
+
+/**
+ * El NÚCLEO evoluciona con el NIVEL: cada estado se alcanza en un nivel concreto.
+ * Con las misiones de la primera semana (≈ 20–40 XP) el nivel 2 llega hacia el día 7–9, así que el primer cambio se ve pronto.
+ */
+export const NUCLEO_LEVELS = [1, 2, 3, 4, 6, 8, 11, 15] as const;
+const NAMES = ['Origen', 'Activación', 'Expansión', 'Estructura', 'Equilibrio', 'Evolución', 'Plenitud', 'Autonomía'] as const;
+export const NUCLEO_STATES = NAMES.map((name, i) => ({ name, minLevel: NUCLEO_LEVELS[i], minXp: xpForLevel(NUCLEO_LEVELS[i]) }));
 
 export function levelForXp(xp: number): number {
   let n = 1;
@@ -30,10 +27,14 @@ export function levelProgress(xp: number): number {
   return (xp - from) / (to - from);
 }
 
-export function nucleoStateIndex(xp: number): number {
+export function nucleoStateForLevel(level: number): number {
   let i = 0;
-  for (let k = 0; k < NUCLEO_STATES.length; k++) if (xp >= NUCLEO_STATES[k].minXp) i = k;
+  for (let k = 0; k < NUCLEO_LEVELS.length; k++) if (level >= NUCLEO_LEVELS[k]) i = k;
   return i;
+}
+
+export function nucleoStateIndex(xp: number): number {
+  return nucleoStateForLevel(levelForXp(xp));
 }
 
 export type XpEvent = { id: string; amount: number };

@@ -9,7 +9,6 @@ import { NUCLEO_STATES, levelForXp, levelProgress, nucleoStateIndex, totalXp, xp
 import { planReminders } from '../../core/reminders.ts';
 import { weekOneFor, weekReviewDue } from '../../core/firstWeek.ts';
 import { combinedStreak, fulfilledDays } from '../../core/streaks.ts';
-import { phraseFor } from '../../content/phrases.ts';
 import { syncReminders } from '../../services/notifications.ts';
 import { useStore } from '../../state/store.tsx';
 import { useTodayMissions } from '../../state/useTodayMissions.ts';
@@ -18,7 +17,6 @@ import { Icon } from '../../ui/Icon.tsx';
 import { Milestone } from '../../ui/Milestone.tsx';
 import { ProgressBar, Tap, TapCheck, XpBurst, enter } from '../../ui/motion.tsx';
 import { Toast } from '../../ui/Toast.tsx';
-import { Typewriter } from '../../ui/Typewriter.tsx';
 import { Nucleo } from '../../ui/Nucleo.tsx';
 import { color, font, size, space } from '../../ui/theme.ts';
 import { useTabBarBottom, useTabInset } from '../../ui/useTabInset.ts';
@@ -37,6 +35,7 @@ export default function Hoy() {
   const reviewDue = weekReviewDue(state.level, state.done, today, state.weekReviewed);
   const [burst, setBurst] = useState<string | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [heroH, setHeroH] = useState(132);
   const plans = state.plans[today] ?? {};
   const pendingLogs = state.activeHabits.filter((h) => !state.logs[h]?.[today]).length;
   const days = fulfilledDays(state.logs, state.activeHabits);
@@ -45,8 +44,6 @@ export default function Hoy() {
   const prev = previousMilestone(days);
     const earned = prev > state.milestoneSeen && prev > 0 ? prev : null;
   const [open, setOpen] = useState(false);
-  const phrase = phraseFor(today);
-  const morning = state.phraseSeen !== today;
   const pending = [...state.urges].reverse().find((u) => u.alt && u.helped === undefined);
   const logged = pendingLogs === 0;
 
@@ -71,7 +68,7 @@ export default function Hoy() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: size.margin, paddingTop: space(2), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: size.margin, paddingTop: space(1), paddingBottom: tabInset }} showsVerticalScrollIndicator={false}>
         <Animated.View entering={enter(0)} style={s.head}>
           <Text style={s.logo}>f<Text style={{ color: color.accent }}>0</Text></Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1) }}>
@@ -80,22 +77,22 @@ export default function Hoy() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={enter(1)} style={{ marginTop: space(4) }}>
+        <Animated.View entering={enter(1)} style={{ marginTop: space(2) }}>
           <Text style={s.greet}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
         </Animated.View>
 
-        <Animated.View entering={enter(2)}>
+        {/* El NÚCLEO ocupa el hueco que sobra: así todo cabe sin deslizar en cualquier iPhone. */}
+        <Animated.View entering={enter(2)} style={{ flex: 1, minHeight: 84 }} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
           <Tap haptic={false} accessibilityRole="button" accessibilityLabel={`NÚCLEO, ${NUCLEO_STATES[stage].name}. Abrir`} onPress={() => router.push('/nucleo')} style={s.hero}>
-            <Nucleo stage={stage} pulse={pulse} size={132} />
+            <Nucleo stage={stage} pulse={pulse} size={Math.max(76, Math.min(170, heroH - 8))} />
           </Tap>
         </Animated.View>
 
         <View style={s.lv}>
           <Text style={s.lvMain}>Fase {stageIndex(days) + 1} · {STAGES[stageIndex(days)].name}</Text>
-          <Text style={s.lvSub}>Nivel {level}</Text>
+          <Text style={s.lvSub}>Nivel {level} · {xp - lvFrom}/{lvTo - lvFrom} XP</Text>
         </View>
         <View style={{ marginTop: space(2) }}><ProgressBar value={levelProgress(xp)} width="100%" /></View>
-        <Text style={s.xpText}>{xp - lvFrom} / {lvTo - lvFrom} XP</Text>
 
         <View style={s.metrics}>
           <Metric value={streak} label="de racha" accent />
@@ -161,21 +158,11 @@ export default function Hoy() {
       </ScrollView>
 
 
-      {earned && !morning && !open && (
+      {earned && !open && (
         <Toast days={earned} title="Insignia desbloqueada" body={`${earned} ${earned === 1 ? 'día' : 'días'} cumpliendo`}
           onPress={() => setOpen(true)} onDone={() => dispatch({ type: 'seeMilestone', n: earned })} />
       )}
       {earned && open && <Milestone day={earned} onClose={() => { setOpen(false); dispatch({ type: 'seeMilestone', n: earned }); if (earned >= 7 && state.plan === 'free' && !state.paywallSeen.milestone) { dispatch({ type: 'seePaywall', kind: 'milestone' }); router.push('/paywall?reason=milestone'); } }} />}
-      {morning && (
-        <Animated.View entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={s.morning}>
-          <Text style={s.morningLabel}>{hello}{state.profile.name ? `, ${state.profile.name}` : ''}</Text>
-          <Typewriter text={phrase} style={s.morningText} delay={400} speed={40} />
-          <View style={{ alignSelf: 'stretch', marginTop: space(12) }}>
-            <Button label="Empezar el día" onPress={() => dispatch({ type: 'seePhrase', day: today })} />
-            <Button variant="ghost" label="Tengo un impulso" onPress={() => router.push('/impulso')} style={{ marginTop: space(2) }} />
-          </View>
-        </Animated.View>
-      )}
     </SafeAreaView>
   );
 }
@@ -197,12 +184,12 @@ const s = StyleSheet.create({
   weekTag: { fontFamily: font.bodyMedium, fontSize: 13, color: color.accent, marginBottom: space(2) },
   weekCard: { fontFamily: font.display, fontSize: 18, letterSpacing: -0.4, color: color.text, marginBottom: space(1) },
   choiceText: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
-  hero: { alignItems: 'center', marginVertical: space(2) },
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   lv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: space(2) },
   lvMain: { fontFamily: font.displayMedium, fontSize: 15, color: color.text },
   lvSub: { fontFamily: font.displayMedium, fontSize: 14, color: color.text2 },
   xpText: { fontFamily: font.body, fontSize: 12, color: color.text2, marginTop: space(1) },
-  metrics: { flexDirection: 'row', marginTop: space(4), marginBottom: space(3) },
+  metrics: { flexDirection: 'row', marginTop: space(3), marginBottom: space(2) },
   mVal: { fontFamily: font.display, fontSize: 26, letterSpacing: -0.8, color: color.text },
   mLabel: { fontFamily: font.body, fontSize: 12, color: color.text2 },
   ms: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
@@ -221,7 +208,7 @@ const s = StyleSheet.create({
   pendingText: { fontFamily: font.body, fontSize: 14, color: color.text2 },
   pendingBtn: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   moon: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
-  urgeDock: { alignSelf: 'flex-start', marginTop: space(5), height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  urgeDock: { alignSelf: 'flex-start', marginTop: space(4), height: size.touch + 4, paddingHorizontal: space(4), borderRadius: 24, borderWidth: 1, borderColor: color.accent, backgroundColor: color.bg, flexDirection: 'row', alignItems: 'center', gap: space(2) },
   urgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.accent },
   urgeText: { fontFamily: font.bodyMedium, fontSize: 14, color: color.accent },
   morning: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.bg, padding: space(8), justifyContent: 'center', alignItems: 'center', zIndex: 40 },

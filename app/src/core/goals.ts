@@ -33,7 +33,7 @@ export function defaultGoal(habitId: string, want: 'reducir' | 'dejar' | undefin
     if (limit === 0) return { kind: 'abstain', limit: 0, from };
     return { kind: unit === 'veces' ? 'maxCount' : 'maxMinutes', limit, from };
   }
-  if (habitId === 'procrastination') return { kind: 'minMinutes', limit: 45, from };
+  if (habitId === 'procrastination') return { kind: 'minMinutes', limit: Math.max(10, Math.min(240, reduce?.base ?? 45)), from };
   if (unit === 'minutos') return want === 'dejar' ? { kind: 'abstain', limit: 0, from } : { kind: 'maxMinutes', limit: 30, from };
   if (unit === 'veces') return want === 'reducir' ? { kind: 'maxCount', limit: 1, from } : { kind: 'abstain', limit: 0, from };
   return { kind: 'abstain', limit: 0, from };

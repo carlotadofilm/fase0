@@ -11,7 +11,7 @@ import { useStore } from '../state/store.tsx';
 import { Button, Header } from '../ui/kit.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { HabitIcon } from '../ui/HabitIcon.tsx';
-import { Tap } from '../ui/motion.tsx';
+import { HABIT_UNDO_HOLD_MS, Tap, TapCheck } from '../ui/motion.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
 
 const BACK_DAYS = 90;
@@ -43,7 +43,8 @@ export default function Registro() {
 function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
   const { state, dispatch } = useStore();
   const habit = habitById(habitId)!;
-  const unit = unitOf(habitId);
+  const unit = habit.tracking === 'phone' && !habit.positive ? 'sino' : unitOf(habitId);
+  const phone = habit.tracking === 'phone';
   const pos = !!habit.positive;
   const goal = goalAt(state.goals[habitId], day);
   const saved = amountOn(state.logs, state.counts, state.amounts, habitId, day);
@@ -51,6 +52,8 @@ function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
   useEffect(() => { setText(saved !== undefined ? String(saved) : ''); }, [saved]);
   const n = text === '' ? undefined : Math.max(0, Math.min(unit === 'minutos' ? 1440 : 99, parseInt(text, 10) || 0));
   const save = (v: number) => dispatch({ type: 'logAmount', habitId, day, amount: v });
+  const logged = state.logs[habitId]?.[day] !== undefined;
+  const slip = state.logs[habitId]?.[day] === 'yes';
   const ok = saved !== undefined && !!goal && meets(goal.kind, goal.limit, saved);
   const result = saved === undefined || !goal ? null : pos ? (ok ? 'Hecho' : 'Hoy no') : ok ? 'Dentro del objetivo' : 'Fuera del objetivo';
   return (
@@ -61,7 +64,19 @@ function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
       </View>
       {unit === 'sino' ? (
         <>
-          <Text style={s.q}>{habit.question}</Text>
+          <Text style={s.q}>{phone ? '¿Has respetado tu objetivo hoy?' : habit.question}</Text>
+          {phone ? (
+            <>
+              <View style={s.yn}>
+                {(['no', 'yes'] as const).map((v) => (
+                  <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: logged && (v === 'yes') === slip }} onPress={() => dispatch({ type: 'log', habitId, day, value: v })} style={[s.choice, logged && (v === 'yes') === slip && { borderColor: v === 'no' ? color.accent : color.text2 }]}>
+                    <Text style={[s.choiceText, logged && (v === 'yes') === slip && v === 'no' && { color: color.accent }]}>{v === 'no' ? 'Sí' : 'No'}</Text>
+                  </Tap>
+                ))}
+              </View>
+              <Text style={s.auto}>Manual por ahora: cuando pueda medirse solo desde el iPhone, se rellenará sin que hagas nada.</Text>
+            </>
+          ) : (
           <View style={s.yn}>
             {([0, 1] as const).map((v) => (
               <Tap key={v} accessibilityRole="radio" accessibilityState={{ selected: saved === v }} onPress={() => save(v)} style={[s.choice, saved === v && { borderColor: v === 0 ? color.accent : color.text2 }]}>
@@ -69,6 +84,7 @@ function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
               </Tap>
             ))}
           </View>
+          )}
         </>
       ) : (
         <>
@@ -88,6 +104,12 @@ function HabitEntry({ habitId, day }: { habitId: string; day: string }) {
             </View>
           )}
         </>
+      )}
+      {(logged || saved !== undefined) && (
+        <View style={s.undoRow}>
+          <TapCheck done label={`${habit.name} registrado`} onConfirm={() => {}} onUndo={() => dispatch({ type: 'clearLog', habitId, day })} holdMs={HABIT_UNDO_HOLD_MS} size={22} />
+          <Text style={s.undoTxt}>Mantén 7 s para borrar el registro</Text>
+        </View>
       )}
       {result && <Text style={[s.result, (result.startsWith('Dentro') || result === 'Hecho') && { color: color.accent }]}>{result}{saved !== undefined && unit !== 'sino' ? ` · ${saved} ${unit === 'minutos' ? 'min' : saved === 1 ? 'vez' : 'veces'}` : ''}</Text>}
     </View>
@@ -115,5 +137,8 @@ const s = StyleSheet.create({
   chip: { minHeight: 36, paddingHorizontal: space(3), borderRadius: 18, borderWidth: 1, borderColor: color.line, justifyContent: 'center' },
   chipText: { fontFamily: font.body, fontSize: 13, color: color.text },
   result: { fontFamily: font.bodyMedium, fontSize: 13, color: color.text2, marginTop: space(3) },
+  auto: { fontFamily: font.body, fontSize: 12, lineHeight: 18, color: color.text2, marginTop: space(2) },
+  undoRow: { flexDirection: 'row', alignItems: 'center', gap: space(2), marginTop: space(2) },
+  undoTxt: { fontFamily: font.body, fontSize: 12, color: color.text2 },
   note: { fontFamily: font.body, fontSize: 12, lineHeight: 18, color: color.text2, marginTop: space(4) },
 });

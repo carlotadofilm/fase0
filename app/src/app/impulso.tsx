@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { habitById, nameOf } from '../content/habits.ts';
 import { NEEDS, ideasFor } from '../content/ideas.ts';
 import { useStore } from '../state/store.tsx';
-import { Body, Button } from '../ui/kit.tsx';
+import { Body, Button, CloseButton } from '../ui/kit.tsx';
 import { HabitIcon } from '../ui/HabitIcon.tsx';
 import { Breath, Tap } from '../ui/motion.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
@@ -31,7 +31,7 @@ export default function Impulso() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
       <View style={s.top}>
-        <Tap accessibilityRole="button" accessibilityLabel="Cerrar" haptic={false} onPress={() => router.back()} style={s.close}><Text style={s.closeText}>Cerrar</Text></Tap>
+        <CloseButton onPress={() => router.back()} />
       </View>
       <View style={s.body}>
         {habit && step !== 'habit' && <View style={{ alignSelf: 'flex-start' }}><HabitIcon id={habit.id} size={48} /></View>}

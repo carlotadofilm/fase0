@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { localDateKey } from '../core/dates.ts';
 import { GROWTH, LEVELS, MAX_CAP, WEEK_DAYS, capFor, countFor, doneDaysBefore, growthCap, steadyCap, type Level } from '../core/firstWeek.ts';
+import { NUCLEO_STATES, nucleoStateIndex, totalXp } from '../core/progress.ts';
 import { useStore } from '../state/store.tsx';
 import { Header } from '../ui/kit.tsx';
 import { Option } from '../ui/motion.tsx';
@@ -39,8 +40,17 @@ export default function Evolucion() {
         {weeks.map((w) => (
           <Row key={w.n} left={`Semana ${w.n}`} right={`hasta ${w.cap} min · 3 misiones`} pct={w.cap / MAX_CAP} here={!!chosen && done >= w.from && done < w.from + 7 && done >= WEEK_DAYS} />
         ))}
+        <Text style={s.h}>NÚCLEO por nivel</Text>
+        {NUCLEO_STATES.map((n, i) => (
+          <Row key={n.name} left={`Nivel ${n.minLevel}`} right={n.name} pct={n.minLevel / 15} here={i === nucleoStateIndex(totalXp(state.xp))} />
+        ))}
+
+        <Text style={s.h}>XP por misión</Text>
         <Text style={s.note}>
-          Sube un {Math.round((GROWTH - 1) * 100)} % cada 7 días con misión hecha, hasta {MAX_CAP} min. Los días que te saltes no cuentan ni empeoran nada. Al acabar la primera semana puedes elegir «Mismo ritmo».
+          15 XP + 2,5 por cada minuto (máximo 120). Las misiones que piden más esfuerzo, como moverte o dejar el móvil lejos, suman un 40 % más o el doble; el descanso, algo menos. 5 minutos de calma no valen lo mismo que 20 de algo exigente.
+        </Text>
+        <Text style={s.note}>
+          Sube un un {Math.round((GROWTH - 1) * 100)} % cada 7 días con misión hecha, hasta {MAX_CAP} min. Los días que te saltes no cuentan ni empeoran nada. Al acabar la primera semana puedes elegir «Mismo ritmo».
         </Text>
       </ScrollView>
     </SafeAreaView>

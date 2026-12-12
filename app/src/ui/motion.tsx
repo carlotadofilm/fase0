@@ -185,9 +185,10 @@ const h = StyleSheet.create({
 });
 
 /** Casilla que se confirma con un toque: háptico suave, un latido breve y el check aparece. Accesible con VoiceOver. */
-export const UNDO_HOLD_MS = 5000;
+export const UNDO_HOLD_MS = 5000; // misiones
+export const HABIT_UNDO_HOLD_MS = 7000; // registro de hábitos
 
-export function TapCheck({ done, onConfirm, onUndo, label, size = 28 }: { done: boolean; onConfirm: () => void; onUndo?: () => void; label: string; size?: number }) {
+export function TapCheck({ done, onConfirm, onUndo, label, size = 28, holdMs = UNDO_HOLD_MS }: { done: boolean; onConfirm: () => void; onUndo?: () => void; label: string; size?: number; holdMs?: number }) {
   const reduce = useReducedMotion();
   const sc = useSharedValue(1);
   const hold = useSharedValue(0); // 0..1 mientras se mantiene pulsado para deshacer
@@ -195,12 +196,12 @@ export function TapCheck({ done, onConfirm, onUndo, label, size = 28 }: { done: 
   const canUndo = done && !!onUndo;
   return (
     <Pressable
-      accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={canUndo ? `${label}. Mantén pulsado 5 segundos para deshacer` : label}
+      accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={canUndo ? `${label}. Mantén pulsado ${Math.round(holdMs / 1000)} segundos para deshacer` : label}
       accessibilityActions={canUndo ? [{ name: 'undo', label: 'Deshacer' }] : undefined}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'undo') onUndo?.(); }}
       disabled={done && !canUndo} hitSlop={8}
-      delayLongPress={UNDO_HOLD_MS}
-      onPressIn={() => { if (canUndo) hold.value = withTiming(1, { duration: UNDO_HOLD_MS, easing: Easing.linear }); }}
+      delayLongPress={holdMs}
+      onPressIn={() => { if (canUndo) hold.value = withTiming(1, { duration: holdMs, easing: Easing.linear }); }}
       onPressOut={() => { hold.value = withTiming(0, { duration: 150 }); }}
       onLongPress={() => { if (canUndo) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); onUndo?.(); } }}
       onPress={() => {

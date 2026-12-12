@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tap } from '../ui/motion.tsx';
+import { CloseButton } from '../ui/kit.tsx';
 import { color, font, size, space } from '../ui/theme.ts';
 
 const fade = (ms: number) => FadeIn.duration(1200).delay(ms).reduceMotion(ReduceMotion.System);
@@ -17,9 +18,7 @@ export default function Silencio() {
         <Animated.Text entering={fade(4200)} style={s.small}>Sin objetivos. Sin puntos. Sin prisas.</Animated.Text>
       </View>
       <Animated.View entering={fade(5500)} style={{ alignItems: 'center', paddingBottom: space(6) }}>
-        <Tap accessibilityRole="button" accessibilityLabel="Cerrar" haptic={false} onPress={() => router.back()} style={s.close}>
-          <Text style={s.closeText}>Cerrar</Text>
-        </Tap>
+        <CloseButton onPress={() => router.back()} />
       </Animated.View>
     </SafeAreaView>
   );
